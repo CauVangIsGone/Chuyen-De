@@ -21,6 +21,7 @@ return static function (Router $router): void {
     $router->post('/cart/remove', [CartController::class, 'remove']);
     $router->get('/checkout', [CheckoutController::class, 'show']);
     $router->post('/checkout', [CheckoutController::class, 'submit']);
+    $router->get('/checkout/result', [CheckoutController::class, 'result']);
     $router->get('/orders/{id}', [OrderController::class, 'show']);
     if ($GLOBALS['config']['debug']) {
         $router->get('/_styleguide', [StyleguideController::class, 'index']);

@@ -8,6 +8,9 @@ use App\Core\View;
 use App\Repositories\OrderRepository;
 use App\Repositories\ProductRepository;
 use App\Services\Cart;
+use App\Services\MoMo;
+use App\Services\VnPay;
+use DateTimeImmutable;
 
 final class CheckoutController
 {
@@ -68,17 +71,48 @@ final class CheckoutController
         ], $lines);
         Cart::clear();
 
-        // Task 7 replaces the vnpay/momo branch with the gateway redirects.
+        $repo = new OrderRepository(Database::connection());
+        $amount = (int) ($repo->find($id)['total_money'] ?? 0);
+        $root = dirname(__DIR__, 2);
+
         switch ($input['payment']) {
             case 'vnpay':
+                $vnpay = new VnPay(require $root . '/config/vnpay.php');
+                $target = $vnpay->paymentUrl($id, $amount, (string) ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), new DateTimeImmutable());
+                header('Location: ' . $target);
+                exit;
             case 'momo':
-                flash('success', 'Online payment will be available soon.');
-                redirect('/orders/' . $id);
+                $payUrl = (new MoMo(require $root . '/config/momo.php'))->createPayment($id, $amount);
+                if ($payUrl === null) {
+                    redirect('/checkout/result?status=failed&order=' . $id);
+                }
+                header('Location: ' . $payUrl);
+                exit;
             case 'cod':
             default:
                 flash('success', 'Thank you! Your order #' . $id . ' has been placed.');
                 redirect('/orders/' . $id);
         }
+    }
+
+    public function result(): string
+    {
+        $q = $_GET;
+        if (isset($q['vnp_ResponseCode'])) {
+            $ok = VnPay::isSuccess($q);
+            $id = VnPay::orderId($q);
+        } elseif (isset($q['resultCode'])) {
+            $ok = MoMo::isSuccess($q);
+            $id = MoMo::orderId($q);
+        } else {
+            $ok = false;
+            $raw = $q['order'] ?? null;
+            $id = is_string($raw) && ctype_digit($raw) ? (int) $raw : null;
+        }
+        if ($id !== null && (new OrderRepository(Database::connection()))->find($id) === null) {
+            $id = null;
+        }
+        return View::render('site/checkout-result', ['ok' => $ok, 'orderId' => $id]);
     }
 
     /** @return array{lines: list<array{product: array, num: int, total: int}>, total: int} */

@@ -17,6 +17,8 @@ $rows = [
     ['/checkout', 302, '', '/cart'],
     ['/orders/999999', 404, 'Page not found'],
     ['/_styleguide', 200, 'Send Us'],
+    ['/checkout/result?vnp_ResponseCode=00&vnp_TxnRef=1', 200, 'Payment successful'],
+    ['/checkout/result?status=failed&order=1', 200, 'Payment failed'],
     ['/does-not-exist', 404, 'Page not found'],
 ];
 
