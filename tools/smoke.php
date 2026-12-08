@@ -12,6 +12,7 @@ $rows = [
 $ctx = stream_context_create(['http' => ['ignore_errors' => true, 'follow_location' => 0, 'max_redirects' => 0, 'timeout' => 15]]);
 $failures = 0;
 foreach ($rows as [$path, $status, $text]) {
+    $http_response_header = null;
     $body = @file_get_contents($base . $path, false, $ctx);
     $got = 0;
     foreach ($http_response_header ?? [] as $h) {

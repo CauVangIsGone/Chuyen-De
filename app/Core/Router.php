@@ -69,7 +69,11 @@ final class Router
 
     private function add(string $method, string $path, array|callable $handler): void
     {
-        $pattern = preg_replace('#\{(\w+)\}#', '(?P<$1>[0-9]+)', $this->normalize($this->prefix . $path));
+        $parts = preg_split('#(\{\w+\})#', $this->normalize($this->prefix . $path), -1, PREG_SPLIT_DELIM_CAPTURE);
+        $pattern = '';
+        foreach ($parts as $part) {
+            $pattern .= preg_match('#^\{(\w+)\}$#', $part, $pm) ? '(?P<' . $pm[1] . '>[0-9]+)' : preg_quote($part, '#');
+        }
         $this->routes[] = [
             'method' => $method,
             'regex' => '#^' . $pattern . '$#',
