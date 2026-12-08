@@ -22,7 +22,7 @@ Cách làm việc: Claude viết code. Chủ dự án duyệt hướng đi ở t
 - Chạy được bằng một lệnh, dựng lại database bằng `db/bakery.sql`.
 
 **Ngoài phạm vi (để sau)**
-- Bảo mật nói chung: kiểm tra quyền vào trang admin, đổi MD5 sang `password_hash`, CSRF, xác minh chữ ký VNPay/MoMo khi quay về và cập nhật trạng thái đơn theo kết quả thanh toán. Chủ dự án sẽ xử lý sau. Cấu trúc mới chỉ cần chừa sẵn chỗ để gắn thêm (mục 5.4).
+- Bảo mật nói chung: kiểm tra quyền vào trang admin, mã hoá mật khẩu bằng `password_hash`, CSRF, xác minh chữ ký VNPay/MoMo khi quay về và cập nhật trạng thái đơn theo kết quả thanh toán. Chủ dự án sẽ xử lý sau. Cấu trúc mới chỉ cần chừa sẵn chỗ để gắn thêm (mục 5.4).
 - Tính năng mới (tin tức, thư viện ảnh, tìm kiếm…). Các bảng `news`, `gallery`, `tokens` để nguyên.
 - Làm lại giao diện trang quản trị. Trang quản trị chỉ dọn code, giữ nguyên giao diện SB Admin.
 - Thay đổi cấu trúc database.
@@ -41,7 +41,7 @@ Cách làm việc: Claude viết code. Chủ dự án duyệt hướng đi ở t
 - **Thanh toán**: `api/checkout-form.php` lưu đơn trước, rồi tuỳ phương thức: tiền mặt (`tienmat`) → xong; `vnpay` → chuyển sang VNPay sandbox (cấu hình trong `api/config_vnp.php`); `momo` → gọi API MoMo test (khoá test viết thẳng trong file). Không có trang nào đọc kết quả thanh toán; URL trả về của VNPay đang trỏ về trang chủ cũ. Không in giá trị khoá ra màn hình/log.
 - **Carbon**: thư viện chép tay vào `carbon/` (hàng nghìn file), chỉ để lấy "bây giờ theo giờ Việt Nam" và trừ số ngày trong thống kê.
 - **Cách chạy**: project nằm ở `E:\`, không thuộc `htdocs` của XAMPP. Admin có đường dẫn cứng `/ChuyenDeThucTap/public/...`, cho thấy trước đây web được chạy dưới thư mục `htdocs/ChuyenDeThucTap`.
-- **Database**: MariaDB 10.4 (XAMPP), 10 bảng, đã xuất ra `db/bakery.sql`. Mật khẩu trong bảng `user` là `varchar(32)`.
+- **Database**: MariaDB 10.4 (XAMPP), 10 bảng, đã xuất ra `db/bakery.sql`. Mật khẩu trong bảng `user` là `varchar(32)`, đang lưu dạng chữ thường (chưa mã hoá).
 - **Môi trường**: PHP 8.2.12 tại `D:/xampp/php/php.exe`. Chưa cài Composer.
 - **Git**: chưa có commit nào.
 
@@ -132,7 +132,7 @@ Trang admin **News** (`qladmin=news`) **không chuyển sang**. *(Quyết địn
 
 Router hỗ trợ gắn "middleware" (một hàm chạy trước controller) cho cả nhóm route `/admin/*`. Ở đợt này nhóm đó **chưa gắn** middleware kiểm tra quyền nào, nên hành vi giống hệt hiện tại. Sau này bật lên chỉ cần thêm một dòng.
 
-Đăng nhập giữ nguyên logic hiện tại: so khớp với mật khẩu MD5 đang lưu, `role_id = 1` thì vào `/admin`. Có một điểm đổi nhỏ vì thuộc chuyện code sạch: session chỉ lưu `user_id`, `role_id` và `name`, không lưu mật khẩu nữa. Trang tài khoản đọc thông tin từ DB.
+Đăng nhập giữ nguyên logic hiện tại: so khớp `name` + mật khẩu đúng như đang lưu (hiện là chữ thường, chưa mã hoá), `role_id = 1` thì vào `/admin`. Có một điểm đổi nhỏ vì thuộc chuyện code sạch: session chỉ lưu `user_id`, `role_id` và `name`, không lưu mật khẩu nữa. Trang tài khoản đọc thông tin từ DB.
 
 ### 5.5 Chạy dự án
 
