@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"D:/xampp/php/php.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-files.php\"",
+            "timeout": 15,
+            "statusMessage": "Checking protected files..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"D:/xampp/php/php.exe\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/php-lint.php\"",
+            "timeout": 30,
+            "statusMessage": "php -l..."
+          }
+        ]
+      }
+    ]
+  }
+}
