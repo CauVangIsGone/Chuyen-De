@@ -6,6 +6,12 @@ function e(mixed $v): string
     return htmlspecialchars((string) ($v ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** Strips tags and decodes entities; the result is plain text (still pass it through e() when printing). */
+function plain_text(string $html): string
+{
+    return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+}
+
 function money(int $vnd): string
 {
     return number_format($vnd, 0, ',', '.') . 'đ';

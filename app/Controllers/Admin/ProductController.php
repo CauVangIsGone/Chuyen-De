@@ -98,6 +98,9 @@ final class ProductController
                 return "$label must be a non-negative whole number.";
             }
         }
+        if (mb_strlen($d['description']) > 60000) {
+            return 'Content is too long (max 60000 characters).';
+        }
         if (mb_strlen($d['thumbnail']) > 500) {
             return 'Thumbnail is too long (max 500 characters).';
         }

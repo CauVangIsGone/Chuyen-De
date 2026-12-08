@@ -21,3 +21,8 @@ test('flash is consumed once', function () {
     assert_same([['type' => 'success', 'message' => 'Saved']], take_flashes());
     assert_same([], take_flashes());
 });
+
+test('plain_text strips tags and decodes entities', function () {
+    assert_same('Bánh ngon', plain_text('<p>B&aacute;nh <b>ngon</b></p>'));
+    assert_same('', plain_text('  '));
+});

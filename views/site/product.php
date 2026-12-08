@@ -12,7 +12,7 @@
           <del class="detaildel"><?= e(money((int) $product['price'])) ?></del>
         </p>
         <?php if (trim((string) $product['description']) !== ''): ?>
-        <p class="product-detail__desc"><?= nl2br(e($product['description'])) ?></p>
+        <p class="product-detail__desc"><?= nl2br(e(plain_text((string) $product['description']))) ?></p>
         <?php endif; ?>
         <form method="post" action="<?= e(url('/cart/add')) ?>" class="product-detail__form">
           <input type="hidden" name="id" value="<?= e((int) $product['id']) ?>">
