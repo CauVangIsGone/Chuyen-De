@@ -14,7 +14,9 @@
             element: 'chart',
             xkey: 'date',
             ykeys: ['revenue'],
-            labels: ['revenue']
+            labels: ['Revenue'],
+            xLabels: 'day',
+            postUnits: 'đ'
         });
         $.getJSON(<?= json_encode(url('/admin/chart-data?range=1y')) ?>, function (data) {
             chart.setData(data);
