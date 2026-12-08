@@ -1,4 +1,4 @@
-<?php $cartCount = 0; // wired to the Cart service in a later task ?>
+<?php $cartCount = \App\Services\Cart::fromCookie($_COOKIE['cart'] ?? null)->count(); ?>
 <header class="header" data-header>
     <div class="container">
 
