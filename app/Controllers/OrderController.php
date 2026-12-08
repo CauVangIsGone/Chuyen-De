@@ -17,6 +17,6 @@ final class OrderController
         if ($order === null) {
             throw new HttpException(404, 'Order not found');
         }
-        return View::render('site/order', ['order' => $order, 'lines' => $repo->lines((int) $id)]);
+        return View::render('site/order', ['title' => 'Order #' . (int) $id . ' - CauVang Bakery', 'order' => $order, 'lines' => $repo->lines((int) $id)]);
     }
 }

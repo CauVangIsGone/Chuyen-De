@@ -2,6 +2,7 @@
 <section class="page-body">
   <div class="container">
     <div class="card card--wide card--overlap">
+      <?php require __DIR__ . '/../partials/flashes.php'; ?>
       <dl class="order-meta">
         <div><dt>Name:</dt><dd><?= e($order['fullname']) ?></dd></div>
         <div><dt>Email:</dt><dd><?= e($order['email']) ?></dd></div>

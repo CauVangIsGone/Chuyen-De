@@ -20,13 +20,13 @@ final class AuthController
 
     public function showLogin(): string
     {
-        return View::render('site/login');
+        return View::render('site/login', ['title' => 'Login - CauVang Bakery']);
     }
 
     public function login(): string
     {
-        $name = trim((string) ($_POST['name'] ?? ''));
-        $password = (string) ($_POST['password'] ?? '');
+        $name = trim(input($_POST, 'name'));
+        $password = input($_POST, 'password');
         $user = $name === '' || $password === ''
             ? null
             : (new UserRepository(Database::connection()))->findByCredentials($name, $password);
@@ -34,7 +34,7 @@ final class AuthController
             flash('error', 'Wrong username or password.');
             $_SESSION['old'] = ['name' => $name];
             try {
-                return View::render('site/login');
+                return View::render('site/login', ['title' => 'Login - CauVang Bakery']);
             } finally {
                 unset($_SESSION['old']);
             }
@@ -55,14 +55,14 @@ final class AuthController
 
     public function showSignup(): string
     {
-        return View::render('site/signup');
+        return View::render('site/signup', ['title' => 'Sign Up - CauVang Bakery']);
     }
 
     public function signup(): string
     {
         $input = [];
         foreach (self::FIELDS as $k => $_) {
-            $input[$k] = $k === 'password' ? (string) ($_POST[$k] ?? '') : trim((string) ($_POST[$k] ?? ''));
+            $input[$k] = $k === 'password' ? input($_POST, $k) : trim(input($_POST, $k));
         }
 
         $errors = FormValidator::errors($input, self::FIELDS);
@@ -77,7 +77,7 @@ final class AuthController
             unset($input['password']);
             $_SESSION['old'] = $input;
             try {
-                return View::render('site/signup');
+                return View::render('site/signup', ['title' => 'Sign Up - CauVang Bakery']);
             } finally {
                 unset($_SESSION['old']);
             }

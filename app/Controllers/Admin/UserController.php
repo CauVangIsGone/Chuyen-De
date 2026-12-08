@@ -34,7 +34,7 @@ final class UserController
         $user = $this->findOr404((int) $id);
         $data = [];
         foreach (['name', 'email', 'phone_number', 'address', 'role_id'] as $key) {
-            $data[$key] = trim((string) ($_POST[$key] ?? ''));
+            $data[$key] = trim(input($_POST, $key));
         }
         $roleIds = array_map(static fn (array $r): string => (string) $r['id'], $this->repo()->roles());
         $error = null;

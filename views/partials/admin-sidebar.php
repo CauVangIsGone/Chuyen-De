@@ -53,6 +53,6 @@
     </div>
     <div class="sb-sidenav-footer">
         <div class="small">Logged in as:</div>
-        Hai Duong Danh
+        <?= e(($_SESSION['name'] ?? '') !== '' ? $_SESSION['name'] : 'Admin') ?>
     </div>
 </nav>

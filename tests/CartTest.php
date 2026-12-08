@@ -54,3 +54,10 @@ test('cart: huge quantities are capped, no int overflow', function () {
     $res = $cart->lines(new ProductRepository(test_db()));
     assert_true(is_int($res['total']), 'total stays int');
 });
+
+test('cart: non-string cookie values are ignored', function () {
+    assert_true(Cart::fromCookie(['a' => '1'])->isEmpty());
+    assert_true(Cart::fromCookie(123)->isEmpty());
+    assert_true(Cart::fromCookie('[{"id":"3","num":1},{"id":3,"num":"2"},{"id":[1],"num":1},{"id":2.5,"num":1}]')->isEmpty());
+    assert_same([3 => 1], Cart::fromCookie('[{"id":"3","num":1},{"id":3,"num":1}]')->items());
+});

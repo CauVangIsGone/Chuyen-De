@@ -15,17 +15,17 @@ final class CartController
     {
         $cart = Cart::fromCookie($_COOKIE['cart'] ?? null);
         $data = $cart->lines(new ProductRepository(Database::connection()));
-        return View::render('site/cart', ['lines' => $data['lines'], 'total' => $data['total']]);
+        return View::render('site/cart', ['title' => 'Your Cart - CauVang Bakery', 'lines' => $data['lines'], 'total' => $data['total']]);
     }
 
     public function add(): never
     {
-        $raw = (string) ($_POST['id'] ?? '');
+        $raw = input($_POST, 'id');
         $id = ctype_digit($raw) ? (int) $raw : 0;
         if ($id < 1 || (new ProductRepository(Database::connection()))->find($id) === null) {
             throw new HttpException(404, 'Product not found');
         }
-        $numRaw = (string) ($_POST['num'] ?? '1');
+        $numRaw = input($_POST, 'num', '1');
         $num = ctype_digit($numRaw) ? (int) $numRaw : 1;
 
         $cart = Cart::fromCookie($_COOKIE['cart'] ?? null);
@@ -37,7 +37,7 @@ final class CartController
 
     public function remove(): never
     {
-        $raw = (string) ($_POST['id'] ?? '');
+        $raw = input($_POST, 'id');
         if (ctype_digit($raw)) {
             $cart = Cart::fromCookie($_COOKIE['cart'] ?? null);
             $cart->remove((int) $raw);

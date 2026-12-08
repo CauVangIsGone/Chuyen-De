@@ -1,6 +1,6 @@
 <?php
 /** @var bool $ok @var ?int $orderId */
-echo page_hero($ok ? 'Thank you' : 'Oops', $ok ? 'Payment' : 'Payment', $ok ? 'successful' : 'failed', 'full');
+echo page_hero($ok ? 'Thank you' : 'Oops', 'Payment', $ok ? 'successful' : 'failed', 'full');
 ?>
 <section class="page-body">
   <div class="container">

@@ -26,3 +26,21 @@ test('plain_text strips tags and decodes entities', function () {
     assert_same('Bánh ngon', plain_text('<p>B&aacute;nh <b>ngon</b></p>'));
     assert_same('', plain_text('  '));
 });
+
+test('plain_text keeps paragraph and line breaks', function () {
+    $out = plain_text('<p>Fresh choux.</p><p>Best served cold.<br>Keeps 2 days.</p>');
+    assert_same("Fresh choux.\nBest served cold.\nKeeps 2 days.", $out);
+    assert_same("A\n\nB", plain_text("<div class=\"x\">A</div>\n\n\n\n<DIV>B</DIV>"));
+});
+
+test('plain_text drops script and style with their contents', function () {
+    assert_same('Hi', plain_text('<script>alert(1)</script>Hi'));
+    assert_same('Hi', plain_text("<style type=\"text/css\">p{color:red}</style>Hi<SCRIPT>\nx()\n</SCRIPT>"));
+});
+
+test('input returns strings only', function () {
+    assert_same('a', input(['k' => 'a'], 'k'));
+    assert_same('', input(['k' => ['x']], 'k'));
+    assert_same('d', input([], 'k', 'd'));
+    assert_same('d', input(['k' => ['x']], 'k', 'd'));
+});

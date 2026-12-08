@@ -14,10 +14,10 @@ final class Cart
     /** @var array<int,int> product id => quantity */
     private array $items = [];
 
-    public static function fromCookie(?string $json): self
+    public static function fromCookie(mixed $json): self
     {
         $cart = new self();
-        if ($json === null || $json === '') {
+        if (!is_string($json) || $json === '') {
             return $cart;
         }
         $data = json_decode($json, true);
@@ -28,9 +28,9 @@ final class Cart
             if (!is_array($row) || !isset($row['id'], $row['num'])) {
                 continue;
             }
-            $id = filter_var($row['id'], FILTER_VALIDATE_INT);
-            $num = filter_var($row['num'], FILTER_VALIDATE_INT);
-            if ($id === false || $num === false || $id < 1 || $num < 1) {
+            $id = $row['id'];
+            $num = $row['num'];
+            if (!is_int($id) || !is_int($num) || $id < 1 || $num < 1) {
                 continue;
             }
             $cart->items[$id] = min(self::MAX_QTY, ($cart->items[$id] ?? 0) + min($num, self::MAX_QTY));

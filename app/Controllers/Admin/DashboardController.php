@@ -17,7 +17,8 @@ final class DashboardController
 
     public function chartData(): string
     {
-        $range = StatisticsController::range((string) ($_GET['range'] ?? '1y'), new DateTimeImmutable());
+        $key = input($_GET, 'range');
+        $range = StatisticsController::range(isset(StatisticsController::RANGES[$key]) ? $key : '1y', new DateTimeImmutable());
         $orders = (new OrderRepository(Database::connection()))->between($range['from'], $range['to']);
         header('Content-Type: application/json; charset=utf-8');
         return (string) json_encode(self::dailyRevenue($orders), JSON_UNESCAPED_UNICODE);

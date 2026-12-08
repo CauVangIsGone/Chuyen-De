@@ -2,6 +2,7 @@
 <section class="page-body">
   <div class="container">
     <div class="card card--wide card--overlap">
+      <?php require __DIR__ . '/../partials/flashes.php'; ?>
 <?php if ($lines === []): ?>
       <p class="empty-note">Your cart is empty.</p>
       <div class="form-actions"><a class="btn" href="<?= e(url('/menu')) ?>">Browse the menu</a></div>

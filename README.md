@@ -33,6 +33,7 @@ Tên database đọc từ biến môi trường `BAKERY_DB` (mặc định `bake
   D:/xampp/php/php.exe tools/smoke.php
   ```
   Bash: `BAKERY_DB=bakery_test D:/xampp/php/php.exe -S localhost:8000 -t public public/router.php`
+  Lưu ý: `$env:BAKERY_DB` được giữ trong suốt phiên PowerShell đó. Trước khi chạy server thật, gõ `Remove-Item Env:BAKERY_DB` hoặc mở terminal mới, nếu không server sẽ dùng `bakery_test`.
 - Đơn hàng demo để biểu đồ doanh thu có dữ liệu (mặc định 30 ngày gần nhất):
   ```
   $env:BAKERY_DB='bakery_test'; D:/xampp/php/php.exe tools/seed_demo.php 30

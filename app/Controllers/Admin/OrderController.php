@@ -35,7 +35,7 @@ final class OrderController
         $order = $this->findOr404((int) $id);
         $data = [];
         foreach (['fullname', 'email', 'phone_number', 'address', 'status'] as $key) {
-            $data[$key] = trim((string) ($_POST[$key] ?? ''));
+            $data[$key] = trim(input($_POST, $key));
         }
         $error = null;
         if ($data['fullname'] === '' || mb_strlen($data['fullname']) > 50) {

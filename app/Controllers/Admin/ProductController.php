@@ -83,7 +83,7 @@ final class ProductController
     {
         $out = [];
         foreach (['title', 'price', 'discount', 'thumbnail', 'description', 'category_id'] as $key) {
-            $out[$key] = trim((string) ($_POST[$key] ?? ''));
+            $out[$key] = trim(input($_POST, $key));
         }
         return $out;
     }

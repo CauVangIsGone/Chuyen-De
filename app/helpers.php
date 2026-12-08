@@ -9,7 +9,17 @@ function e(mixed $v): string
 /** Strips tags and decodes entities; the result is plain text (still pass it through e() when printing). */
 function plain_text(string $html): string
 {
-    return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $html = preg_replace('#<(script|style)\b[^>]*>.*?</\1\s*>#is', '', $html) ?? $html;
+    $html = preg_replace('#<br\b[^>]*>|</(p|div|li)\s*>#i', "\n", $html) ?? $html;
+    $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    return trim(preg_replace("/\n{3,}/", "\n\n", $text) ?? $text);
+}
+
+/** Reads a string request value; arrays (e.g. ?x[]=1) and missing keys give $default. */
+function input(array $src, string $key, string $default = ''): string
+{
+    $v = $src[$key] ?? null;
+    return is_string($v) ? $v : $default;
 }
 
 function money(int $vnd): string
@@ -37,6 +47,23 @@ function redirect(string $path): never
 function current_user_id(): ?int
 {
     return isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
+}
+
+/**
+ * The logged-in user row, or null. If the session points at a user that no
+ * longer exists (deleted by an admin), the session login keys are cleared.
+ */
+function session_user(): ?array
+{
+    $id = current_user_id();
+    if ($id === null) {
+        return null;
+    }
+    $user = (new \App\Repositories\UserRepository(\App\Core\Database::connection()))->find($id);
+    if ($user === null) {
+        unset($_SESSION['user_id'], $_SESSION['role_id'], $_SESSION['name']);
+    }
+    return $user;
 }
 
 function flash(string $type, string $message): void

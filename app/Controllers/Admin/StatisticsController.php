@@ -10,7 +10,7 @@ use DateTimeImmutable;
 
 final class StatisticsController
 {
-    private const RANGES = [
+    public const RANGES = [
         '7d' => [7, 'Last 7 Days'],
         '30d' => [30, 'Last 30 Days'],
         '90d' => [90, 'Last 90 Days'],
@@ -26,7 +26,7 @@ final class StatisticsController
 
     public function index(): string
     {
-        $range = self::range((string) ($_GET['range'] ?? '7d'), new DateTimeImmutable());
+        $range = self::range(input($_GET, 'range', '7d'), new DateTimeImmutable());
         $orders = (new OrderRepository(Database::connection()))->between($range['from'], $range['to']);
         $total = 0;
         foreach ($orders as $o) {

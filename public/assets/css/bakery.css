@@ -1751,7 +1751,7 @@ small, .small {
 
 .alert--success { border-inline-start-color: var(--deep-saffron); }
 
-.alert--error { border-inline-start-color: var(--cinnabar); color: var(--cinnabar); }
+.alert--error { border-inline-start-color: var(--cinnabar); color: hsl(3, 75%, 38%); }
 
 @media (min-width: 550px) {
   .form-row { grid-template-columns: 1fr 1fr; }

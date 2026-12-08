@@ -21,14 +21,14 @@ final class FeedbackController
 
     public function show(): string
     {
-        return View::render('site/feedback');
+        return View::render('site/feedback', ['title' => 'Contact Us - CauVang Bakery']);
     }
 
     public function submit(): string
     {
         $input = [];
         foreach (self::FIELDS as $k => $_) {
-            $input[$k] = trim((string) ($_POST[$k] ?? ''));
+            $input[$k] = trim(input($_POST, $k));
         }
 
         $errors = FormValidator::errors($input, self::FIELDS);
@@ -38,7 +38,7 @@ final class FeedbackController
             }
             $_SESSION['old'] = $input;
             try {
-                return View::render('site/feedback');
+                return View::render('site/feedback', ['title' => 'Contact Us - CauVang Bakery']);
             } finally {
                 unset($_SESSION['old']);
             }

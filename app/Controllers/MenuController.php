@@ -18,8 +18,8 @@ final class MenuController
         $heading = 'All Products';
         $categoryId = null;
 
-        if (isset($_GET['category'])) {
-            $raw = (string) $_GET['category'];
+        if (is_string($_GET['category'] ?? null)) {
+            $raw = $_GET['category'];
             $category = ctype_digit($raw) ? $categories->find((int) $raw) : null;
             if ($category === null) {
                 throw new HttpException(404, 'Category not found');

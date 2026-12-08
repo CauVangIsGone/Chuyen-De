@@ -16,7 +16,6 @@
 
 <body>
 <?php require __DIR__ . '/../partials/site-header.php'; ?>
-<?php require __DIR__ . '/../partials/flashes.php'; ?>
 <?= $content ?>
 <?php require __DIR__ . '/../partials/site-footer.php'; ?>
 </body>

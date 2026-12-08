@@ -31,7 +31,7 @@ final class CategoryController
 
     public function store(): string
     {
-        $name = trim((string) ($_POST['name'] ?? ''));
+        $name = trim(input($_POST, 'name'));
         if ($name === '' || mb_strlen($name) > 100) {
             flash('error', 'Category name is required (max 100 characters).');
             return $this->form(['id' => null, 'name' => $name]);
@@ -49,7 +49,7 @@ final class CategoryController
     public function update(string $id): string
     {
         $category = $this->findOr404((int) $id);
-        $name = trim((string) ($_POST['name'] ?? ''));
+        $name = trim(input($_POST, 'name'));
         if ($name === '' || mb_strlen($name) > 100) {
             flash('error', 'Category name is required (max 100 characters).');
             return $this->form(['id' => $category['id'], 'name' => $name]);

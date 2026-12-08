@@ -10,6 +10,7 @@ $rows = [
     ['/menu', 200, 'All Products'],
     ['/menu?category=1', 200, 'Choux Category'],
     ['/menu?category=999', 404, 'Page not found'],
+    ['/menu?category[]=1', 200, 'All Products'],
     ['/product/1', 200, 'Add to cart'],
     ['/product/999999', 404, 'Page not found'],
     ['/product/abc', 404, 'Page not found'],
@@ -25,6 +26,7 @@ $rows = [
     ['/account', 302, '', '/login'],
     ['/admin', 200, 'Dashboard'],
     ['/admin/chart-data?range=7d', 200, '['],
+    ['/admin/chart-data?range[]=x', 200, '['],
     ['/admin/statistics?range=7d', 200, 'Last 7 Days'],
     ['/admin/statistics?range=30d', 200, 'Last 30 Days'],
     ['/admin/statistics?range=90d', 200, 'Last 90 Days'],
@@ -115,6 +117,11 @@ foreach ($rows as $row) {
     $none = [];
     $report($path . " ($status)", check(http('GET', $base . $path, [], $none), $status, $text, $location));
 }
+
+// A tampered array cookie (cart[a]=1) must not break any page.
+$jar = ['cart[a]' => '1'];
+$r = http('GET', $base . '/', [], $jar);
+$report('flow: array cart cookie on /', check($r, 200, 'CauVang Bakery'));
 
 // Flow with a cookie jar: add to cart -> COD checkout -> order page -> checkout again is an empty cart.
 $jar = [];

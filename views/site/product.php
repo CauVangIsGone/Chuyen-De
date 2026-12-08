@@ -5,6 +5,7 @@
         <img src="<?= e($product['thumbnail']) ?>" alt="<?= e($product['title']) ?>" width="400" height="400">
       </div>
       <div class="product-detail__info">
+        <?php require __DIR__ . '/../partials/flashes.php'; ?>
         <p class="category"><?= e($product['category_name']) ?></p>
         <h1 class="h2 product-detail__title"><?= e($product['title']) ?></h1>
         <p class="product-detail__prices">

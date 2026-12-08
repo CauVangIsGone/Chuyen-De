@@ -30,7 +30,7 @@ final class AccountController
         $userId = $this->requireUser();
         $input = [];
         foreach (self::FIELDS as $k => $_) {
-            $input[$k] = $k === 'password' ? (string) ($_POST[$k] ?? '') : trim((string) ($_POST[$k] ?? ''));
+            $input[$k] = $k === 'password' ? input($_POST, $k) : trim(input($_POST, $k));
         }
 
         $errors = FormValidator::errors($input, self::FIELDS);
@@ -60,7 +60,7 @@ final class AccountController
     private function requireUser(): int
     {
         $userId = current_user_id();
-        if ($userId === null || (new UserRepository(Database::connection()))->find($userId) === null) {
+        if ($userId === null || session_user() === null) {
             flash('error', 'Please sign in first.');
             redirect('/login');
         }
@@ -71,6 +71,7 @@ final class AccountController
     {
         $db = Database::connection();
         return View::render('site/account', [
+            'title' => 'My Account - CauVang Bakery',
             'user' => (new UserRepository($db))->find($userId),
             'orders' => (new OrderRepository($db))->forUser($userId),
         ]);
