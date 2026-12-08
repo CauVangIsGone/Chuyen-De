@@ -10,6 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-08-bakery-refactor-design.md`
 
+## Status
+
+- Task 0 and Task 1 are done on local branch `refactor/mvc` (commit `b919271`, reviewed). Resume execution from Task 2 on that branch.
+- Baseline screenshots live in `.superpowers/sdd/2026-12-08-bakery-refactor/baseline/` (git-ignored), with the capture script `shots.sh` next to them.
+- MySQL must be running (XAMPP Control Panel → MySQL → Start) before tests, smoke or the dev server.
+
 ## Global Constraints
 
 - Run with: `D:/xampp/php/php.exe -S localhost:8000 -t public public/router.php` (MySQL from XAMPP running).
@@ -17,7 +23,8 @@
 - Every SQL statement lives in `app/Repositories/*` and uses PDO prepared statements; numeric route params are cast to `int`.
 - Every value printed in a view goes through `e()`; prices go through `money()` → format `35.000đ`.
 - No inline `style="..."`, no Bootstrap/W3.CSS classes and no jQuery on storefront pages. Admin keeps SB Admin + its libraries.
-- Home and Menu must look identical to the screenshots taken in Task 0 — any visual difference is a bug.
+- Home and Menu must look identical to the screenshots taken in Task 0 — any visual difference is a bug, except the nav label "Contract Us" → "Contact Us" (spec 6.3).
+- `money()` takes `int`: cast aggregates (`SUM()`, computed totals) with `(int)` before passing them.
 - Database schema is not changed. Cart cookie stays `cart` = JSON `[{"id":<int>,"num":<int>}]`, 30 days, path `/`.
 - UI copy stays English; fix typos ("Contact Us", "Send"). Order statuses written by new code: `Pending`.
 - Session keys after login: `user_id`, `role_id`, `name` only. Never store the password in session.
@@ -68,13 +75,14 @@ tools/smoke.php
 
 ### Task 0: Baseline screenshots
 
-**Files:** Create: `docs/superpowers/baseline/home.png`, `docs/superpowers/baseline/menu.png`, `docs/superpowers/baseline/menu-choux.png`
+**Status:** done. **Files:** `.superpowers/sdd/2026-12-08-bakery-refactor/baseline/{home,menu,menu-choux}-{1280,375}.png` + `shots.sh` (git-ignored; 15 MB is too heavy for the repo).
 
 - [ ] **Step 1:** Serve the *old* site: `D:/xampp/php/php.exe -S localhost:8001 -t .` and open `http://localhost:8001/index.php?quanly=home`, `?quanly=menu`, `?quanly=menusorted&id=1` in the browser pane at 1280px and 375px width.
-- [ ] **Step 2:** Save full-page screenshots (both widths) to `docs/superpowers/baseline/`. Stop the server.
-- [ ] **Step 3:** Commit `docs: baseline screenshots of home and menu`.
+- [x] **Step 2:** Capture with headless Chrome (window 1280 and 375 wide) into the baseline folder above; re-capture the new site later with `bash shots.sh http://localhost:8000 <outdir>` using the same sizes. Stop the server.
 
 ### Task 1: Test harness, config, autoloader, Database, helpers
+
+**Status:** done (`b919271` on `refactor/mvc`).
 
 **Files:**
 - Create: `app/bootstrap.php`, `app/helpers.php`, `app/Core/Database.php`, `config/config.php`, `tests/run.php`, `tests/lib.php`, `tests/HelpersTest.php`, `tests/DatabaseTest.php`
@@ -102,7 +110,7 @@ tools/smoke.php
 ### Task 2: Router, View, front controller, 404, smoke script
 
 **Files:**
-- Create: `app/Core/Router.php`, `app/Core/View.php`, `app/Core/HttpException.php`, `app/routes.php`, `public/index.php`, `public/router.php`, `views/layouts/site.php`, `views/partials/site-header.php`, `views/partials/site-footer.php`, `views/partials/flashes.php`, `views/errors/404.php`, `tools/smoke.php`, `tests/RouterTest.php`, `tests/ViewTest.php`
+- Create: `app/Core/Router.php`, `app/Core/View.php`, `app/Core/HttpException.php`, `app/routes.php`, `tests/fixtures/hello.php`, `public/index.php`, `public/router.php`, `views/layouts/site.php`, `views/partials/site-header.php`, `views/partials/site-footer.php`, `views/partials/flashes.php`, `views/errors/404.php`, `tools/smoke.php`, `tests/RouterTest.php`, `tests/ViewTest.php`
 
 **Interfaces:**
 - Consumes: Task 1 bootstrap/helpers.
@@ -112,7 +120,7 @@ tools/smoke.php
   - `HttpException(int $status, string $message = '')`; `public/index.php` catches it and renders `errors/404` with status 404.
   - `View::render(string $view, array $data = [], ?string $layout = 'site'): string` — renders `views/{$view}.php` with `extract($data)`, then the layout with `$content` and `$title`.
   - Site layout = old `header.php` + `footer.php` markup, links rewritten to new URLs (see spec 5.3), CSS/JS via `asset()`, jQuery/Popper/Bootstrap JS removed, nav cart badge count from `App\Services\Cart` (Task 5; until then show 0).
-  - `tools/smoke.php [base_url]`: list of `[path, expectedStatus, expectedText]`; GETs each, fails on status mismatch, missing text, or body containing `Warning:`, `Notice:`, `Fatal error`, `Deprecated:`. Exit 1 on failure. Later tasks append rows.
+  - `tools/smoke.php [base_url]`: does **not** follow redirects; list of `[path, expectedStatus, expectedText]`; GETs each, fails on status mismatch, missing text, or body containing `Warning:`, `Notice:`, `Fatal error`, `Deprecated:`. Exit 1 on failure. Later tasks append rows.
 - [ ] **Step 1: Write failing tests** `tests/RouterTest.php`: `match('GET','/product/12')` returns params `['id'=>'12']`; `match('GET','/product/abc')` === null; `match('POST','/product/12')` === null when only GET registered; group `/admin` with middleware `[$mw]` → `match('GET','/admin/orders')['middleware']` === `[$mw]`; trailing slash `/menu/` matches `/menu`. `tests/ViewTest.php`: rendering a fixture view `tests/fixtures/hello.php` with `['name'=>'<x>']` and `$layout = null` returns `Hello &lt;x&gt;`.
 - [ ] **Step 2:** Run tests → FAIL.
 - [ ] **Step 3:** Implement Router, View, HttpException, `public/index.php` (require bootstrap, routes, dispatch), `public/router.php` (`return false` for existing files under `public/`, else include `index.php`), layout/partials, 404 view (style: section-title "Page not found" + link home), smoke script with row `['/does-not-exist', 404, 'Page not found']`.
@@ -270,16 +278,16 @@ tools/smoke.php
 ### Task 10: Admin layout, dashboard, categories
 
 **Files:**
-- Create: `views/layouts/admin.php`, `views/partials/admin-sidebar.php`, `app/Controllers/Admin/DashboardController.php`, `app/Controllers/Admin/CategoryController.php`, `views/admin/dashboard.php`, `views/admin/categories/index.php`, `views/admin/categories/form.php`
+- Create: `views/layouts/admin.php`, `views/partials/admin-sidebar.php`, `app/Controllers/Admin/DashboardController.php`, `app/Controllers/Admin/CategoryController.php`, `app/Controllers/Admin/StatisticsController.php` (only `range()` here), `tests/StatisticsRangeTest.php`, `views/admin/dashboard.php`, `views/admin/categories/index.php`, `views/admin/categories/form.php`
 - Modify: `app/routes.php`, `tools/smoke.php`
 
 **Interfaces:**
 - Consumes: `CategoryRepository`, `OrderRepository::between`.
 - Produces:
   - Admin layout = old `admin/layout/header.php` + `footer.php` with asset paths via `asset('admin/...')`, sidebar links to new URLs, News link removed, Logout = POST `/logout`. Remove the Bootstrap 4 CSS/JS that is loaded on top of SB Admin **only if** pages look the same without it (check each admin page); otherwise keep and note it.
-  - Routes inside `Router::group('/admin', [], ...)`: `GET /admin` (dashboard), `GET /admin/chart-data?range=7d|30d|90d|1y` (JSON `[{date, revenue}]` from `between`; default `1y`; replaces `admin/module/thongke.php` and keeps the Morris chart working), `GET /admin/categories`, `GET /admin/categories/create`, `POST /admin/categories`, `GET /admin/categories/{id}/edit`, `POST /admin/categories/{id}`, `POST /admin/categories/{id}/delete`.
+  - Routes inside `Router::group('/admin', [], ...)`: `GET /admin` (dashboard), `GET /admin/chart-data?range=7d|30d|90d|1y` (JSON `[{date, revenue}]` from `between` over `StatisticsController::range()` — see Task 12 for its contract and test, which move here; default `1y`; replaces `admin/module/thongke.php` and keeps the Morris chart working), `GET /admin/categories`, `GET /admin/categories/create`, `POST /admin/categories`, `GET /admin/categories/{id}/edit`, `POST /admin/categories/{id}`, `POST /admin/categories/{id}/delete`.
   - Delete buttons become small POST forms with `onsubmit="return confirm('Delete?')"` (replaces `$.post('ajax.php')`). Deleting a category that still has products → catch the FK `PDOException` and flash "This category still has products." (old code would fatal).
-- [ ] **Step 1:** Implement layout, controllers, views, routes.
+- [ ] **Step 1:** Write `tests/StatisticsRangeTest.php` (Task 12's assertions), run → FAIL, implement `StatisticsController::range()` → PASS. Then implement layout, controllers, views, routes.
 - [ ] **Step 2:** Smoke rows: `['/admin', 200, 'Dashboard']`, `['/admin/chart-data?range=7d', 200, '[']`, `['/admin/categories', 200, 'Choux']`; flow: create category "Test Cat" → edit → delete; delete category 1 → error flash shown, category still listed.
 - [ ] **Step 3:** Browser: dashboard chart renders; layout matches the old admin.
 - [ ] **Step 4:** Commit `feat: admin layout, dashboard and categories`.
@@ -300,13 +308,14 @@ tools/smoke.php
 ### Task 12: Admin statistics
 
 **Files:**
-- Create: `app/Controllers/Admin/StatisticsController.php`, `views/admin/statistics.php`, `tests/StatisticsRangeTest.php`
+- Create: `views/admin/statistics.php`
+- Modify: `app/Controllers/Admin/StatisticsController.php` (add the page action; `range()` and its test already exist from Task 10)
 - Modify: `app/routes.php`, `views/partials/admin-sidebar.php`, `tools/smoke.php`
 
 **Interfaces:**
 - Produces: `StatisticsController::range(string $key, DateTimeImmutable $now): array{from: DateTimeImmutable, to: DateTimeImmutable, label: string}` (static, pure): `7d`→7 days "Last 7 Days", `30d`→30 "Last 30 Days", `90d`→90 "Last 90 Days", `1y`→365 "Last 365 Days"; unknown → `7d`. `GET /admin/statistics?range=…` renders the old table (No · Order ID · Order Date · Total Money) + "Total Revenue" exactly like the four old pages, money via `money()`. Sidebar's four links point to the four ranges.
-- [ ] **Step 1: Write failing test**: `range('30d', new DateTimeImmutable('2026-12-08 10:00'))['from']->format('Y-m-d H:i')` === `'2026-11-08 10:00'`, label `'Last 30 Days'`; `range('bogus', …)['label']` === `'Last 7 Days'`.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** PASS; smoke rows for all four ranges (`Last 7 Days` … `Last 365 Days`).
+- [ ] **Step 1: (moved to Task 10)** the `range()` test: `range('30d', new DateTimeImmutable('2026-12-08 10:00'))['from']->format('Y-m-d H:i')` === `'2026-11-08 10:00'`, label `'Last 30 Days'`; `range('bogus', …)['label']` === `'Last 7 Days'`.
+- [ ] **Step 2:** Implement the page action + view + sidebar links. **Step 3:** Full tests PASS; smoke rows for all four ranges (`Last 7 Days` … `Last 365 Days`).
 - [ ] **Step 5:** Commit `feat: unified admin statistics page`.
 
 **🛑 Milestone 4 checkpoint:** owner clicks through admin; on approval `git push`.
