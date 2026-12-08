@@ -7,7 +7,7 @@ if ($file === '') {
     exit(0);
 }
 
-$norm = strtolower(str_replace('\', '/', $file));
+$norm = strtolower(str_replace('\\', '/', $file));
 $protected = [
     '/config/vnpay.php' => 'config/vnpay.php chứa khóa bí mật VNPay – hãy để người dùng tự sửa.',
     '/config/momo.php'  => 'config/momo.php chứa khóa MoMo – hãy để người dùng tự sửa.',

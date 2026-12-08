@@ -23,15 +23,21 @@ Tên database đọc từ biến môi trường `BAKERY_DB` (mặc định `bake
   D:/xampp/php/php.exe tests/run.php
   ```
   Lệnh này **xoá và tạo lại** database `bakery_test` từ `db/bakery.sql` mỗi lần chạy, nên dữ liệu demo cũng bị xoá theo.
-- Smoke test mọi đường dẫn và luồng chính (cần server đang chạy trên `bakery_test`):
+- Smoke test mọi đường dẫn và luồng chính (cần server đang chạy trên `bakery_test`). Database `bakery_test` được tạo khi chạy `tests/run.php`, nên hãy chạy lệnh test ở trên **trước** khi khởi động server, smoke hoặc `seed_demo.php`.
+  PowerShell (terminal 1, giữ server chạy):
   ```
-  BAKERY_DB=bakery_test D:/xampp/php/php.exe -S localhost:8000 -t public public/router.php
+  $env:BAKERY_DB='bakery_test'; D:/xampp/php/php.exe -S localhost:8000 -t public public/router.php
+  ```
+  PowerShell (terminal 2):
+  ```
   D:/xampp/php/php.exe tools/smoke.php
   ```
+  Bash: `BAKERY_DB=bakery_test D:/xampp/php/php.exe -S localhost:8000 -t public public/router.php`
 - Đơn hàng demo để biểu đồ doanh thu có dữ liệu (mặc định 30 ngày gần nhất):
   ```
-  BAKERY_DB=bakery_test D:/xampp/php/php.exe tools/seed_demo.php 30
+  $env:BAKERY_DB='bakery_test'; D:/xampp/php/php.exe tools/seed_demo.php 30
   ```
+  Bash: `BAKERY_DB=bakery_test D:/xampp/php/php.exe tools/seed_demo.php 30`
   Script từ chối chạy trên database `bakery`; chạy lại nhiều lần an toàn.
 
 ## Cấu trúc thư mục
