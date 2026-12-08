@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\AccountController;
 use App\Controllers\AuthController;
 use App\Controllers\CartController;
 use App\Controllers\CheckoutController;
+use App\Controllers\FeedbackController;
 use App\Controllers\HomeController;
 use App\Controllers\MenuController;
 use App\Controllers\OrderController;
@@ -28,6 +30,10 @@ return static function (Router $router): void {
     $router->post('/logout', [AuthController::class, 'logout']);
     $router->get('/signup', [AuthController::class, 'showSignup']);
     $router->post('/signup', [AuthController::class, 'signup']);
+    $router->get('/account', [AccountController::class, 'show']);
+    $router->post('/account', [AccountController::class, 'update']);
+    $router->get('/feedback', [FeedbackController::class, 'show']);
+    $router->post('/feedback', [FeedbackController::class, 'submit']);
     $router->get('/orders/{id}', [OrderController::class, 'show']);
     if ($GLOBALS['config']['debug']) {
         $router->get('/_styleguide', [StyleguideController::class, 'index']);

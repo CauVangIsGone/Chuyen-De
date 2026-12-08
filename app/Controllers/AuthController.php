@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Database;
 use App\Core\View;
 use App\Repositories\UserRepository;
+use App\Services\FormValidator;
 
 final class AuthController
 {
@@ -64,17 +65,7 @@ final class AuthController
             $input[$k] = $k === 'password' ? (string) ($_POST[$k] ?? '') : trim((string) ($_POST[$k] ?? ''));
         }
 
-        $errors = [];
-        foreach (self::FIELDS as $k => [$label, $max]) {
-            if ($input[$k] === '') {
-                $errors[] = $label . ' is required.';
-            } elseif (mb_strlen($input[$k]) > $max) {
-                $errors[] = $label . ' must be at most ' . $max . ' characters.';
-            }
-        }
-        if ($input['email'] !== '' && filter_var($input['email'], FILTER_VALIDATE_EMAIL) === false) {
-            $errors[] = 'Email is not valid.';
-        }
+        $errors = FormValidator::errors($input, self::FIELDS);
         $repo = new UserRepository(Database::connection());
         if ($errors === [] && $repo->nameExists($input['name'])) {
             $errors[] = 'That username is already taken.';

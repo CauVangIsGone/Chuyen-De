@@ -21,6 +21,8 @@ $rows = [
     ['/checkout/result?status=failed&order=1', 200, 'Payment failed'],
     ['/login', 200, 'Sign In'],
     ['/signup', 200, 'Sign Up'],
+    ['/feedback', 200, 'Send Us'],
+    ['/account', 302, '', '/login'],
     ['/does-not-exist', 404, 'Page not found'],
 ];
 
@@ -140,9 +142,26 @@ $report('flow: header shows user name + Logout', check($r, 200, $user) ?: (str_c
 http('POST', $base . '/cart/add', ['id' => 1, 'num' => 1], $jar);
 $r = http('GET', $base . '/checkout', [], $jar);
 $report('flow: checkout prefilled', check($r, 200, $user . '@example.com'));
+$r = http('GET', $base . '/account', [], $jar);
+$report('flow: GET /account shows Your Orders', check($r, 200, 'Your Orders'));
+$r = http('POST', $base . '/account', ['name' => $user . '_x', 'password' => '', 'email' => $user . '@example.com', 'phone_number' => '0922222222', 'address' => '4 Smoke St'], $jar);
+$report('flow: POST /account', check($r, 302, '', '/account'));
+$r = http('GET', $base . '/account', [], $jar);
+$report('flow: account updated + header name synced', check($r, 200, 'Your information has been updated.') ?: (str_contains($r['body'], $user . '_x') ? [] : ['name not synced']));
+$r = http('POST', $base . '/account', ['name' => $user . '_x', 'password' => '', 'email' => 'bad', 'phone_number' => '1', 'address' => 'x'], $jar);
+$report('flow: account invalid email', check($r, 200, 'Email is not valid.'));
 $r = http('POST', $base . '/logout', [], $jar);
 $report('flow: POST /logout', check($r, 302, '', '/'));
 $r = http('GET', $base . '/menu', [], $jar);
 $report('flow: after logout shows Login', check($r, 200, 'Login') ?: (str_contains($r['body'], 'Logout') ? ['still logged in'] : []));
+
+// Feedback: Vietnamese text round trip, then validation.
+$jar = [];
+$r = http('POST', $base . '/feedback', ['firstname' => 'Lê', 'lastname' => 'Bánh', 'email' => 'fb@example.com', 'phone_number' => '0900000003', 'subject_name' => 'Bánh su kem', 'note' => 'Bánh ngon quá!'], $jar);
+$report('flow: POST /feedback', check($r, 302, '', '/feedback'));
+$r = http('GET', $base . '/feedback', [], $jar);
+$report('flow: feedback thank-you flash', check($r, 200, 'Thank you for your feedback!'));
+$r = http('POST', $base . '/feedback', ['firstname' => 'Lê', 'lastname' => 'Bánh', 'email' => 'bad', 'phone_number' => '1', 'subject_name' => 'Bánh su kem', 'note' => 'x'], $jar);
+$report('flow: feedback invalid email keeps old values', check($r, 200, 'Email is not valid.') ?: (str_contains($r['body'], 'Bánh su kem') ? [] : ['old() lost']));
 
 exit($failures > 0 ? 1 : 0);

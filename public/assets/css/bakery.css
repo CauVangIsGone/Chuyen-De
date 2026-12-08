@@ -1807,6 +1807,8 @@ a.btn { display: inline-flex; align-items: center; }
 
 /* Checkout / order detail */
 .checkout-grid { display: grid; grid-template-columns: 1fr; gap: 30px; }
+.card h3 { margin-block-end: 15px; }
+.card form + h3 { margin-block-start: 30px; }
 .checkout-grid h3 { margin-block-end: 15px; }
 .checkout-grid .table { min-width: 0; }
 .order-meta { margin-block-end: 20px; line-height: 1.8; }
