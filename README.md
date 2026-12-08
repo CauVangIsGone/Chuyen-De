@@ -1,0 +1,67 @@
+# CauVang Bakery
+
+## Về dự án
+CauVang Bakery là dự án web đầu tay mà mình hoàn thiện trọn vẹn thời sinh viên, làm trong kỳ chuyên đề thực tập năm 2024. Sau gần 3 năm, mình quay lại để cải tiến nó cùng trợ lý AI (Claude): tổ chức lại code theo mô hình MVC gọn gàng, làm mới giao diện, thêm test, và giữ nguyên tinh thần của bản gốc. Đây vừa là kỷ niệm, vừa là cách để mình bắt nhịp lại với lập trình.
+
+## Yêu cầu
+- XAMPP với PHP 8.2 (`D:/xampp/php/php.exe`) và MySQL/MariaDB đang chạy (user `root`, không mật khẩu, chỉ dùng local).
+- Không cần Composer hay framework.
+
+## Cài đặt và chạy
+1. Tạo database `bakery` rồi nạp dữ liệu từ `db/bakery.sql` (qua phpMyAdmin hoặc `mysql`).
+2. Chạy web:
+   ```
+   D:/xampp/php/php.exe -S localhost:8000 -t public public/router.php
+   ```
+3. Mở http://localhost:8000. Trang quản trị ở http://localhost:8000/admin.
+
+Tên database đọc từ biến môi trường `BAKERY_DB` (mặc định `bakery`); test và smoke dùng `bakery_test`.
+
+## Kiểm tra
+- Unit/integration test (không bao giờ đụng database `bakery`):
+  ```
+  D:/xampp/php/php.exe tests/run.php
+  ```
+  Lệnh này **xoá và tạo lại** database `bakery_test` từ `db/bakery.sql` mỗi lần chạy, nên dữ liệu demo cũng bị xoá theo.
+- Smoke test mọi đường dẫn và luồng chính (cần server đang chạy trên `bakery_test`):
+  ```
+  BAKERY_DB=bakery_test D:/xampp/php/php.exe -S localhost:8000 -t public public/router.php
+  D:/xampp/php/php.exe tools/smoke.php
+  ```
+- Đơn hàng demo để biểu đồ doanh thu có dữ liệu (mặc định 30 ngày gần nhất):
+  ```
+  BAKERY_DB=bakery_test D:/xampp/php/php.exe tools/seed_demo.php 30
+  ```
+  Script từ chối chạy trên database `bakery`; chạy lại nhiều lần an toàn.
+
+## Cấu trúc thư mục
+```
+public/        thư mục gốc web: index.php (cửa vào duy nhất), router.php, assets/, images/
+app/
+  bootstrap.php, helpers.php, routes.php
+  Core/          Router, Database (PDO), View, HttpException
+  Controllers/   trang khách; Admin/ cho trang quản trị
+  Repositories/  toàn bộ SQL (prepared statement)
+  Services/      Cart (cookie), VnPay, MoMo, FormValidator
+views/         layouts/, partials/, site/, admin/, errors/
+config/        config.php, vnpay.php, momo.php
+db/bakery.sql  schema + dữ liệu mẫu
+tests/         run.php và các *Test.php
+tools/         smoke.php, seed_demo.php
+docs/          thiết kế và kế hoạch refactor
+```
+
+## Đăng nhập quản trị
+Tài khoản `admin` có sẵn trong `db/bakery.sql` (xem file đó để biết thông tin đăng nhập). Hiện tại `/admin` **chưa có kiểm soát truy cập** – ai biết đường dẫn đều vào được (xem danh sách TODO bảo mật bên dưới).
+
+## Thanh toán sandbox
+Khóa sandbox của VNPay và MoMo nằm trong `config/vnpay.php` và `config/momo.php` (không in ra log). URL trả về là `http://localhost:8000/checkout/result`.
+
+Lưu ý: mã TMN sandbox cũ của VNPay hiện bị từ chối ("website chưa được phê duyệt"). Muốn thử VNPay cần đăng ký merchant sandbox mới tại https://sandbox.vnpayment.vn/devreg/ rồi cập nhật `config/vnpay.php`.
+
+## Bảo mật: các việc còn TODO
+Phần bảo mật cố ý để lại cho đợt sau; cấu trúc hiện tại đã chừa chỗ gắn thêm.
+- Kiểm tra quyền vào `/admin/*` (Router đã hỗ trợ middleware cho nhóm route, chưa gắn).
+- Mã hoá mật khẩu bằng `password_hash` (hiện lưu chữ thường như bản gốc).
+- CSRF token cho các form/POST.
+- Xác minh chữ ký VNPay/MoMo khi quay về và cập nhật trạng thái đơn theo kết quả thanh toán (hiện `/checkout/result` chỉ hiển thị kết quả).

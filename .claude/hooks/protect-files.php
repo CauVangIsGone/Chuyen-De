@@ -1,5 +1,5 @@
 <?php
-// PreToolUse hook: chặn Claude sửa thư viện bên thứ ba (carbon/) và file cấu hình thanh toán VNPay.
+// PreToolUse hook: chặn Claude sửa các file cấu hình thanh toán chứa khóa sandbox (VNPay, MoMo).
 // Exit 2 -> tool call bị chặn, stderr được gửi cho Claude.
 $input = json_decode(stream_get_contents(STDIN), true);
 $file  = $input['tool_input']['file_path'] ?? '';
@@ -7,10 +7,10 @@ if ($file === '') {
     exit(0);
 }
 
-$norm = strtolower(str_replace('\\', '/', $file));
+$norm = strtolower(str_replace('\', '/', $file));
 $protected = [
-    '/carbon/'            => 'carbon/ là thư viện bên thứ ba (vendor) – không sửa trực tiếp.',
-    '/api/config_vnp.php' => 'api/config_vnp.php chứa khóa bí mật VNPay – hãy để người dùng tự sửa.',
+    '/config/vnpay.php' => 'config/vnpay.php chứa khóa bí mật VNPay – hãy để người dùng tự sửa.',
+    '/config/momo.php'  => 'config/momo.php chứa khóa MoMo – hãy để người dùng tự sửa.',
 ];
 
 foreach ($protected as $needle => $reason) {
