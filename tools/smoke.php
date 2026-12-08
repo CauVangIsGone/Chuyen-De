@@ -10,6 +10,7 @@ $rows = [
     ['/menu', 200, 'All Products'],
     ['/menu?category=1', 200, 'Choux Category'],
     ['/menu?category=999', 404, 'Page not found'],
+    ['/_styleguide', 200, 'Send Us'],
     ['/does-not-exist', 404, 'Page not found'],
 ];
 

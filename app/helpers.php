@@ -45,3 +45,17 @@ function old(string $key, string $default = ''): string
 {
     return (string) ($_SESSION['old'][$key] ?? $default);
 }
+
+/**
+ * Renders views/partials/page-hero.php. $slot is trusted HTML from the caller;
+ * every other value is escaped by the partial.
+ */
+function page_hero(string $script, string $title, string $titleAccent = '', string $variant = 'full', string $slot = ''): string
+{
+    $render = static function () use ($script, $title, $titleAccent, $variant, $slot): string {
+        ob_start();
+        require dirname(__DIR__) . '/views/partials/page-hero.php';
+        return (string) ob_get_clean();
+    };
+    return $render();
+}
