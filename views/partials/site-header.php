@@ -44,7 +44,7 @@
       </nav>
 
       <div class="header-btn-group">
-        <a href="<?= e(url('/cart')) ?>"><button class="btn btn-hover">Your Cart <span class="w3-badge"><?= e($cartCount) ?></span></button></a>
+        <a href="<?= e(url('/cart')) ?>"><button class="btn btn-hover">Your Cart <span class="cart-badge"><?= e($cartCount) ?></span></button></a>
 
         <button class="nav-toggle-btn" aria-label="Toggle Menu" data-menu-toggle-btn>
           <span class="line top"></span>
