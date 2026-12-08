@@ -27,6 +27,14 @@ $rows = [
     ['/admin/chart-data?range=7d', 200, '['],
     ['/admin/categories', 200, 'Choux'],
     ['/admin/categories/999999/edit', 404, 'Page not found'],
+    ['/admin/products', 200, 'Choux Basic'],
+    ['/admin/products/create', 200, 'Add And Update Products'],
+    ['/admin/products/999999/edit', 404, 'Page not found'],
+    ['/admin/orders', 200, 'Orders'],
+    ['/admin/orders/999999/edit', 404, 'Page not found'],
+    ['/admin/users', 200, 'admin'],
+    ['/admin/users/999999/edit', 404, 'Page not found'],
+    ['/admin/feedback', 200, 'Feedback'],
     ['/does-not-exist', 404, 'Page not found'],
 ];
 
@@ -193,5 +201,89 @@ $r = http('POST', $base . '/admin/categories/1/delete', [], $jar);
 $report('flow: POST delete category with products', check($r, 302, '', '/admin/categories'));
 $r = http('GET', $base . '/admin/categories', [], $jar);
 $report('flow: delete refused, category 1 still listed', check($r, 200, 'This category still has products.') ?: (str_contains($r['body'], 'Choux') ? [] : ['Choux missing']));
+
+// Admin products: invalid -> create -> edit -> delete; a product in an order cannot be deleted.
+$jar = [];
+$r = http('POST', $base . '/admin/products', ['title' => '', 'price' => '1', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '1'], $jar);
+$report('flow: product without title rejected', check($r, 200, 'Title is required'));
+$r = http('POST', $base . '/admin/products', ['title' => 'Smoke Cake', 'price' => '-5', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '1'], $jar);
+$report('flow: negative price rejected', check($r, 200, 'Price must be'));
+$r = http('POST', $base . '/admin/products', ['title' => 'Smoke Cake', 'price' => '10', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '999'], $jar);
+$report('flow: unknown category rejected', check($r, 200, 'Please choose a category.'));
+$r = http('POST', $base . '/admin/products', ['title' => 'Smoke Cake', 'price' => '10000', 'discount' => '0', 'thumbnail' => 'x.jpg', 'description' => '<p>Bánh</p>', 'category_id' => '1'], $jar);
+$report('flow: POST /admin/products', check($r, 302, '', '/admin/products'));
+$r = http('GET', $base . '/admin/products', [], $jar);
+preg_match_all('#/admin/products/(\d+)/edit#', $r['body'], $ids);
+$prodId = $ids[1] ? max(array_map('intval', $ids[1])) : 0;
+$report('flow: product created and listed', check($r, 200, 'Smoke Cake') ?: ($prodId > 0 ? [] : ['no id']));
+if ($prodId > 0) {
+    $r = http('GET', $base . "/admin/products/$prodId/edit", [], $jar);
+    $report('flow: GET product edit form', check($r, 200, 'Smoke Cake'));
+    $r = http('POST', $base . "/admin/products/$prodId", ['title' => 'Smoke Cake 2', 'price' => '12000', 'discount' => '0', 'thumbnail' => 'x.jpg', 'description' => '', 'category_id' => '2'], $jar);
+    $report('flow: POST product update', check($r, 302, '', '/admin/products'));
+    $r = http('GET', $base . '/admin/products', [], $jar);
+    $report('flow: product renamed', check($r, 200, 'Smoke Cake 2'));
+    $r = http('POST', $base . "/admin/products/$prodId/delete", [], $jar);
+    $report('flow: POST product delete', check($r, 302, '', '/admin/products'));
+    $r = http('GET', $base . '/admin/products', [], $jar);
+    $report('flow: product gone', str_contains($r['body'], 'Smoke Cake') ? ['still listed'] : check($r, 200, 'Product deleted.'));
+}
+$r = http('POST', $base . '/admin/products/1/delete', [], $jar);
+$r = http('GET', $base . '/admin/products', [], $jar);
+$report('flow: product in an order cannot be deleted', check($r, 200, 'This product is in existing orders.'));
+
+// Admin orders: new COD order -> edit status -> listed -> delete (lines removed too).
+$shop = [];
+http('POST', $base . '/cart/add', ['id' => 1, 'num' => 1], $shop);
+$r = http('POST', $base . '/checkout', ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'note' => '', 'payment' => 'cod'], $shop);
+preg_match('#/orders/(\d+)$#', $r['location'], $m);
+$orderId = (int) ($m[1] ?? 0);
+$report('flow: order for admin test', $orderId > 0 ? [] : ['no order']);
+if ($orderId > 0) {
+    $r = http('GET', $base . "/admin/orders/$orderId/edit", [], $jar);
+    $report('flow: GET order edit shows lines', check($r, 200, 'Choux Basic'));
+    $r = http('POST', $base . "/admin/orders/$orderId", ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'status' => 'Bogus'], $jar);
+    $report('flow: invalid order status rejected', check($r, 200, 'Please choose a status.'));
+    $r = http('POST', $base . "/admin/orders/$orderId", ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'status' => 'Shipping'], $jar);
+    $report('flow: POST order update', check($r, 302, '', '/admin/orders'));
+    $r = http('GET', $base . '/admin/orders', [], $jar);
+    $report('flow: order listed with new status', preg_match('#Smoke Admin</td>.*?Shipping</td>#s', $r['body']) ? [] : ['status not shown']);
+    $r = http('POST', $base . "/admin/orders/$orderId/delete", [], $jar);
+    $report('flow: POST order delete', check($r, 302, '', '/admin/orders'));
+    $r = http('GET', $base . "/admin/orders/$orderId/edit", [], $jar);
+    $report('flow: deleted order is 404', check($r, 404, 'Page not found'));
+}
+
+// Admin users: edit + duplicate name; delete a user with orders is refused; delete a user without orders.
+$name = 'smokeadm_' . bin2hex(random_bytes(3));
+http('POST', $base . '/signup', ['name' => $name, 'password' => 'pw1', 'email' => $name . '@example.com', 'phone_number' => '1', 'address' => 'x'], $jar);
+$r = http('GET', $base . '/admin/users', [], $jar);
+$report('flow: new user listed', check($r, 200, $name));
+preg_match_all('#<td>(\d+)</td>\s*<td>' . preg_quote($name, '#') . '</td>#', $r['body'], $um);
+$userId = (int) ($um[1][0] ?? 0);
+if ($userId > 0) {
+    $r = http('POST', $base . "/admin/users/$userId", ['name' => 'Duong Danh Hai', 'email' => 'a@example.com', 'phone_number' => '1', 'address' => 'x', 'role_id' => '2'], $jar);
+    $report('flow: duplicate user name rejected', check($r, 200, 'already taken'));
+    $r = http('POST', $base . "/admin/users/$userId", ['name' => $name, 'email' => 'new@example.com', 'phone_number' => '2', 'address' => 'y', 'role_id' => '2'], $jar);
+    $report('flow: POST user update', check($r, 302, '', '/admin/users'));
+    $r = http('GET', $base . '/admin/users', [], $jar);
+    $report('flow: user updated', check($r, 200, 'new@example.com'));
+    $r = http('POST', $base . "/admin/users/$userId/delete", [], $jar);
+    $r = http('GET', $base . '/admin/users', [], $jar);
+    $report('flow: user deleted', str_contains($r['body'], $name) ? ['still listed'] : check($r, 200, 'User deleted.'));
+}
+$r = http('POST', $base . '/admin/users/2/delete', [], $jar);
+$r = http('GET', $base . '/admin/users', [], $jar);
+$report('flow: user with orders cannot be deleted', check($r, 200, 'This user has orders and cannot be deleted.'));
+
+// Admin feedback: delete.
+$r = http('POST', $base . '/feedback', ['firstname' => 'Smoke', 'lastname' => 'Fb', 'email' => 'fb@example.com', 'phone_number' => '1', 'subject_name' => 'smokesubj', 'note' => 'x'], $jar);
+$r = http('GET', $base . '/admin/feedback', [], $jar);
+$report('flow: feedback listed', check($r, 200, 'smokesubj'));
+preg_match('#/admin/feedback/(\d+)/delete#', $r['body'], $fm);
+if (isset($fm[1])) {
+    $r = http('POST', $base . '/admin/feedback/' . $fm[1] . '/delete', [], $jar);
+    $report('flow: POST feedback delete', check($r, 302, '', '/admin/feedback'));
+}
 
 exit($failures > 0 ? 1 : 0);
