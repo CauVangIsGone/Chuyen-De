@@ -13,3 +13,6 @@ Thumbs.db
 
 # Brainstorm mockups
 .superpowers/
+
+# Personal report (kept local only)
+*.docx
