@@ -26,7 +26,7 @@ final class CartController
             throw new HttpException(404, 'Product not found');
         }
         $numRaw = (string) ($_POST['num'] ?? '1');
-        $num = ctype_digit($numRaw) ? min(99, max(1, (int) $numRaw)) : 1;
+        $num = ctype_digit($numRaw) ? (int) $numRaw : 1;
 
         $cart = Cart::fromCookie($_COOKIE['cart'] ?? null);
         $cart->add($id, $num);

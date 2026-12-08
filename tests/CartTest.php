@@ -44,3 +44,13 @@ test('cart: lines skips unknown ids and totals by discount price', function () {
     assert_same(2 * (int) $product['discount'], $res['total']);
     assert_same(2, $res['lines'][0]['num']);
 });
+
+test('cart: huge quantities are capped, no int overflow', function () {
+    $cart = Cart::fromCookie('[{"id":1,"num":9223372036854775807},{"id":1,"num":1}]');
+    assert_same(99, $cart->count());
+    assert_same([1 => 99], $cart->items());
+    $cart->add(1, PHP_INT_MAX);
+    assert_same(99, $cart->count());
+    $res = $cart->lines(new ProductRepository(test_db()));
+    assert_true(is_int($res['total']), 'total stays int');
+});

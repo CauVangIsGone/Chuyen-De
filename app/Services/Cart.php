@@ -8,6 +8,7 @@ use App\Repositories\ProductRepository;
 final class Cart
 {
     private const COOKIE = 'cart';
+    public const MAX_QTY = 99;
     private const LIFETIME = 30 * 24 * 3600;
 
     /** @var array<int,int> product id => quantity */
@@ -32,14 +33,14 @@ final class Cart
             if ($id === false || $num === false || $id < 1 || $num < 1) {
                 continue;
             }
-            $cart->items[$id] = ($cart->items[$id] ?? 0) + $num;
+            $cart->items[$id] = min(self::MAX_QTY, ($cart->items[$id] ?? 0) + min($num, self::MAX_QTY));
         }
         return $cart;
     }
 
     public function add(int $productId, int $num = 1): void
     {
-        $this->items[$productId] = ($this->items[$productId] ?? 0) + max(1, $num);
+        $this->items[$productId] = min(self::MAX_QTY, ($this->items[$productId] ?? 0) + min(self::MAX_QTY, max(1, $num)));
     }
 
     public function remove(int $productId): void
@@ -91,8 +92,9 @@ final class Cart
 
     public static function save(self $cart): void
     {
-        setcookie(self::COOKIE, $cart->toCookie(), time() + self::LIFETIME, '/');
-        $_COOKIE[self::COOKIE] = $cart->toCookie();
+        $json = $cart->toCookie();
+        setcookie(self::COOKIE, $json, time() + self::LIFETIME, '/');
+        $_COOKIE[self::COOKIE] = $json;
     }
 
     public static function clear(): void
