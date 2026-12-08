@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Core\Database;
+use App\Core\View;
+use App\Repositories\OrderRepository;
 use DateTimeImmutable;
 
 final class StatisticsController
@@ -19,5 +22,21 @@ final class StatisticsController
     {
         [$days, $label] = self::RANGES[$key] ?? self::RANGES['7d'];
         return ['from' => $now->modify("-{$days} days"), 'to' => $now, 'label' => $label];
+    }
+
+    public function index(): string
+    {
+        $range = self::range((string) ($_GET['range'] ?? '7d'), new DateTimeImmutable());
+        $orders = (new OrderRepository(Database::connection()))->between($range['from'], $range['to']);
+        $total = 0;
+        foreach ($orders as $o) {
+            $total += (int) $o['total_money'];
+        }
+        return View::render('admin/statistics', [
+            'title' => $range['label'] . ' - SB Admin',
+            'label' => $range['label'],
+            'orders' => $orders,
+            'total' => $total,
+        ], 'admin');
     }
 }

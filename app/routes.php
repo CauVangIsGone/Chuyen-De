@@ -6,6 +6,7 @@ use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\FeedbackController as AdminFeedbackController;
 use App\Controllers\Admin\OrderController as AdminOrderController;
 use App\Controllers\Admin\ProductController as AdminProductController;
+use App\Controllers\Admin\StatisticsController;
 use App\Controllers\Admin\UserController as AdminUserController;
 use App\Controllers\AccountController;
 use App\Controllers\AuthController;
@@ -44,6 +45,7 @@ return static function (Router $router): void {
     $router->group('/admin', [], static function (Router $r): void {
         $r->get('', [DashboardController::class, 'index']);
         $r->get('/chart-data', [DashboardController::class, 'chartData']);
+        $r->get('/statistics', [StatisticsController::class, 'index']);
         $r->get('/categories', [AdminCategoryController::class, 'index']);
         $r->get('/categories/create', [AdminCategoryController::class, 'create']);
         $r->post('/categories', [AdminCategoryController::class, 'store']);
