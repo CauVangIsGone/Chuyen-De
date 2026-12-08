@@ -2,8 +2,10 @@
 declare(strict_types=1);
 
 use App\Controllers\CartController;
+use App\Controllers\CheckoutController;
 use App\Controllers\HomeController;
 use App\Controllers\MenuController;
+use App\Controllers\OrderController;
 use App\Controllers\ProductController;
 use App\Controllers\StyleguideController;
 use App\Core\Router;
@@ -17,6 +19,9 @@ return static function (Router $router): void {
     $router->get('/cart', [CartController::class, 'index']);
     $router->post('/cart/add', [CartController::class, 'add']);
     $router->post('/cart/remove', [CartController::class, 'remove']);
+    $router->get('/checkout', [CheckoutController::class, 'show']);
+    $router->post('/checkout', [CheckoutController::class, 'submit']);
+    $router->get('/orders/{id}', [OrderController::class, 'show']);
     if ($GLOBALS['config']['debug']) {
         $router->get('/_styleguide', [StyleguideController::class, 'index']);
     }

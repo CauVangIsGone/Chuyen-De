@@ -1802,3 +1802,16 @@ small, .small {
 }
 
 a.btn { display: inline-flex; align-items: center; }
+
+/* Checkout / order detail */
+.checkout-grid { display: grid; grid-template-columns: 1fr; gap: 30px; }
+.checkout-grid h3 { margin-block-end: 15px; }
+.checkout-grid .table { min-width: 0; }
+.order-meta { margin-block-end: 20px; line-height: 1.8; }
+.order-meta dt { font-weight: var(--fw-600); display: inline; }
+.order-meta dd { display: inline; margin: 0 0 0 4px; }
+.order-meta div { display: block; }
+
+@media (min-width: 992px) {
+  .checkout-grid { grid-template-columns: 1fr 1fr; }
+}
