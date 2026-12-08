@@ -1632,6 +1632,8 @@ small, .small {
 }
 
 .card--narrow { max-width: 480px; }
+.form-alt { text-align: center; margin-block-start: 12px; font-size: 14px; }
+.form-alt a { color: var(--dark-orange); }
 .card--wide { max-width: 960px; }
 .card--overlap { margin-block-start: -70px; position: relative; }
 

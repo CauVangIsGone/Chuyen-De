@@ -7,6 +7,7 @@ use App\Core\Database;
 use App\Core\View;
 use App\Repositories\OrderRepository;
 use App\Repositories\ProductRepository;
+use App\Repositories\UserRepository;
 use App\Services\Cart;
 use App\Services\MoMo;
 use App\Services\VnPay;
@@ -20,7 +21,21 @@ final class CheckoutController
     public function show(): string
     {
         $data = $this->cartData();
-        return $this->form($data);
+        $userId = current_user_id();
+        $user = $userId === null ? null : (new UserRepository(Database::connection()))->find($userId);
+        if ($user !== null) {
+            $_SESSION['old'] = [
+                'fullname' => (string) $user['name'],
+                'email' => (string) $user['email'],
+                'phone_number' => (string) $user['phone_number'],
+                'address' => (string) $user['address'],
+            ];
+        }
+        try {
+            return $this->form($data);
+        } finally {
+            unset($_SESSION['old']);
+        }
     }
 
     public function submit(): string
@@ -60,7 +75,7 @@ final class CheckoutController
         foreach ($data['lines'] as $l) {
             $lines[] = ['product_id' => (int) $l['product']['id'], 'num' => (int) $l['num'], 'price' => (int) $l['product']['discount']];
         }
-        $userId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
+        $userId = current_user_id();
         $id = (new OrderRepository(Database::connection()))->create([
             'user_id' => $userId,
             'fullname' => $input['fullname'],

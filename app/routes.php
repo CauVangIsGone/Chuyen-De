@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\AuthController;
 use App\Controllers\CartController;
 use App\Controllers\CheckoutController;
 use App\Controllers\HomeController;
@@ -22,6 +23,11 @@ return static function (Router $router): void {
     $router->get('/checkout', [CheckoutController::class, 'show']);
     $router->post('/checkout', [CheckoutController::class, 'submit']);
     $router->get('/checkout/result', [CheckoutController::class, 'result']);
+    $router->get('/login', [AuthController::class, 'showLogin']);
+    $router->post('/login', [AuthController::class, 'login']);
+    $router->post('/logout', [AuthController::class, 'logout']);
+    $router->get('/signup', [AuthController::class, 'showSignup']);
+    $router->post('/signup', [AuthController::class, 'signup']);
     $router->get('/orders/{id}', [OrderController::class, 'show']);
     if ($GLOBALS['config']['debug']) {
         $router->get('/_styleguide', [StyleguideController::class, 'index']);

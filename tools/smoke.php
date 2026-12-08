@@ -19,6 +19,8 @@ $rows = [
     ['/_styleguide', 200, 'Send Us'],
     ['/checkout/result?vnp_ResponseCode=00&vnp_TxnRef=1', 200, 'Payment successful'],
     ['/checkout/result?status=failed&order=1', 200, 'Payment failed'],
+    ['/login', 200, 'Sign In'],
+    ['/signup', 200, 'Sign Up'],
     ['/does-not-exist', 404, 'Page not found'],
 ];
 
@@ -117,5 +119,30 @@ $r = http('GET', $base . '/checkout', [], $jar);
 $report('flow: GET /checkout after order', check($r, 302, '', '/cart'));
 $r = http('POST', $base . '/checkout', ['fullname' => 'x', 'email' => 'x@example.com', 'phone_number' => '1', 'address' => 'y', 'payment' => 'cod'], $jar);
 $report('flow: POST /checkout with empty cart', check($r, 302, '', '/cart'));
+
+// Accounts: signup (random user) -> wrong password -> login -> header shows name -> checkout prefill -> logout.
+$user = 'smoke_' . bin2hex(random_bytes(4));
+$jar = [];
+$r = http('POST', $base . '/signup', ['name' => $user, 'password' => 'pw1', 'email' => 'bad', 'phone_number' => '1', 'address' => 'x'], $jar);
+$report('flow: signup with invalid email', check($r, 200, 'Email is not valid.'));
+$r = http('POST', $base . '/signup', ['name' => $user, 'password' => 'pw1', 'email' => $user . '@example.com', 'phone_number' => '0911111111', 'address' => '3 Smoke St'], $jar);
+$report('flow: POST /signup', check($r, 302, '', '/login'));
+$r = http('GET', $base . '/login', [], $jar);
+$report('flow: login shows account created', check($r, 200, 'Account created. Please sign in.'));
+$r = http('POST', $base . '/login', ['name' => $user, 'password' => 'wrong'], $jar);
+$report('flow: wrong password', check($r, 200, 'Wrong username or password.'));
+$r = http('POST', $base . '/signup', ['name' => $user, 'password' => 'pw1', 'email' => $user . '@example.com', 'phone_number' => '1', 'address' => 'x'], $jar);
+$report('flow: duplicate signup', check($r, 200, 'already taken'));
+$r = http('POST', $base . '/login', ['name' => $user, 'password' => 'pw1'], $jar);
+$report('flow: POST /login', check($r, 302, '', '/'));
+$r = http('GET', $base . '/menu', [], $jar);
+$report('flow: header shows user name + Logout', check($r, 200, $user) ?: (str_contains($r['body'], 'Logout') ? [] : ['no Logout']));
+http('POST', $base . '/cart/add', ['id' => 1, 'num' => 1], $jar);
+$r = http('GET', $base . '/checkout', [], $jar);
+$report('flow: checkout prefilled', check($r, 200, $user . '@example.com'));
+$r = http('POST', $base . '/logout', [], $jar);
+$report('flow: POST /logout', check($r, 302, '', '/'));
+$r = http('GET', $base . '/menu', [], $jar);
+$report('flow: after logout shows Login', check($r, 200, 'Login') ?: (str_contains($r['body'], 'Logout') ? ['still logged in'] : []));
 
 exit($failures > 0 ? 1 : 0);
