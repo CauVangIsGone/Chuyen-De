@@ -6,6 +6,10 @@ $base = rtrim($argv[1] ?? 'http://localhost:8000', '/');
 
 // [path, expected status, expected text]
 $rows = [
+    ['/', 200, 'CauVang Bakery'],
+    ['/menu', 200, 'All Products'],
+    ['/menu?category=1', 200, 'Choux Category'],
+    ['/menu?category=999', 404, 'Page not found'],
     ['/does-not-exist', 404, 'Page not found'],
 ];
 

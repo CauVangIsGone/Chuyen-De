@@ -1,9 +1,13 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\HomeController;
+use App\Controllers\MenuController;
 use App\Core\Router;
 
 /** @param Router $router */
 return static function (Router $router): void {
-    // Routes are added by later tasks.
+    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/home', [HomeController::class, 'index']);
+    $router->get('/menu', [MenuController::class, 'index']);
 };
