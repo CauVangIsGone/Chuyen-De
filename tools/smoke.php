@@ -23,6 +23,10 @@ $rows = [
     ['/signup', 200, 'Sign Up'],
     ['/feedback', 200, 'Send Us'],
     ['/account', 302, '', '/login'],
+    ['/admin', 200, 'Dashboard'],
+    ['/admin/chart-data?range=7d', 200, '['],
+    ['/admin/categories', 200, 'Choux'],
+    ['/admin/categories/999999/edit', 404, 'Page not found'],
     ['/does-not-exist', 404, 'Page not found'],
 ];
 
@@ -163,5 +167,31 @@ $r = http('GET', $base . '/feedback', [], $jar);
 $report('flow: feedback thank-you flash', check($r, 200, 'Thank you for your feedback!'));
 $r = http('POST', $base . '/feedback', ['firstname' => 'Lê', 'lastname' => 'Bánh', 'email' => 'bad', 'phone_number' => '1', 'subject_name' => 'Bánh su kem', 'note' => 'x'], $jar);
 $report('flow: feedback invalid email keeps old values', check($r, 200, 'Email is not valid.') ?: (str_contains($r['body'], 'Bánh su kem') ? [] : ['old() lost']));
+
+// Admin categories: create -> edit -> delete; deleting a category with products keeps it and flashes an error.
+$jar = [];
+$r = http('POST', $base . '/admin/categories', ['name' => 'Test Cat'], $jar);
+$report('flow: POST /admin/categories', check($r, 302, '', '/admin/categories'));
+$r = http('GET', $base . '/admin/categories', [], $jar);
+$errors = check($r, 200, 'Test Cat');
+preg_match_all('#/admin/categories/(\d+)/edit#', $r['body'], $ids);
+$catId = $ids[1] ? max(array_map('intval', $ids[1])) : 0;
+$report('flow: category created and listed', $errors ?: ($catId > 0 ? [] : ['no id']));
+if ($catId > 0) {
+    $r = http('GET', $base . "/admin/categories/$catId/edit", [], $jar);
+    $report('flow: GET category edit form', check($r, 200, 'Test Cat'));
+    $r = http('POST', $base . "/admin/categories/$catId", ['name' => 'Test Cat 2'], $jar);
+    $report('flow: POST category update', check($r, 302, '', '/admin/categories'));
+    $r = http('GET', $base . '/admin/categories', [], $jar);
+    $report('flow: category renamed', check($r, 200, 'Test Cat 2'));
+    $r = http('POST', $base . "/admin/categories/$catId/delete", [], $jar);
+    $report('flow: POST category delete', check($r, 302, '', '/admin/categories'));
+    $r = http('GET', $base . '/admin/categories', [], $jar);
+    $report('flow: category gone', str_contains($r['body'], 'Test Cat 2') ? ['still listed'] : check($r, 200, 'Category deleted.'));
+}
+$r = http('POST', $base . '/admin/categories/1/delete', [], $jar);
+$report('flow: POST delete category with products', check($r, 302, '', '/admin/categories'));
+$r = http('GET', $base . '/admin/categories', [], $jar);
+$report('flow: delete refused, category 1 still listed', check($r, 200, 'This category still has products.') ?: (str_contains($r['body'], 'Choux') ? [] : ['Choux missing']));
 
 exit($failures > 0 ? 1 : 0);

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Controllers\Admin\DashboardController;
 use App\Controllers\AccountController;
 use App\Controllers\AuthController;
 use App\Controllers\CartController;
@@ -35,6 +37,16 @@ return static function (Router $router): void {
     $router->get('/feedback', [FeedbackController::class, 'show']);
     $router->post('/feedback', [FeedbackController::class, 'submit']);
     $router->get('/orders/{id}', [OrderController::class, 'show']);
+    $router->group('/admin', [], static function (Router $r): void {
+        $r->get('', [DashboardController::class, 'index']);
+        $r->get('/chart-data', [DashboardController::class, 'chartData']);
+        $r->get('/categories', [AdminCategoryController::class, 'index']);
+        $r->get('/categories/create', [AdminCategoryController::class, 'create']);
+        $r->post('/categories', [AdminCategoryController::class, 'store']);
+        $r->get('/categories/{id}/edit', [AdminCategoryController::class, 'edit']);
+        $r->post('/categories/{id}', [AdminCategoryController::class, 'update']);
+        $r->post('/categories/{id}/delete', [AdminCategoryController::class, 'delete']);
+    });
     if ($GLOBALS['config']['debug']) {
         $router->get('/_styleguide', [StyleguideController::class, 'index']);
     }
