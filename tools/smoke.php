@@ -111,11 +111,32 @@ $report = function (string $label, array $errors) use (&$failures): void {
     }
 };
 
+/** Seed credentials are read from db/bakery.sql at run time and never printed. */
+function seed_password(string $name): string
+{
+    $sql = (string) file_get_contents(__DIR__ . '/../db/bakery.sql');
+    if (preg_match("/\\(\\d+,'" . preg_quote($name, '/') . "','[^']*','[^']*','[^']*','([^']*)'/", $sql, $m)) {
+        return $m[1];
+    }
+    fwrite(STDERR, "seed account '$name' not found in db/bakery.sql\n");
+    exit(2);
+}
+
+/** @return array<string,string> cookie jar of a logged-in session */
+function login_as(string $base, string $name): array
+{
+    $jar = [];
+    http('POST', $base . '/login', ['name' => $name, 'password' => seed_password($name)], $jar);
+    return $jar;
+}
+
+$adminJar = login_as($base, 'admin');
+
 foreach ($rows as $row) {
     [$path, $status, $text] = $row;
     $location = $row[3] ?? '';
-    $none = [];
-    $report($path . " ($status)", check(http('GET', $base . $path, [], $none), $status, $text, $location));
+    $j = str_starts_with($path, '/admin') ? $adminJar : [];
+    $report($path . " ($status)", check(http('GET', $base . $path, [], $j), $status, $text, $location));
 }
 
 // Security headers on every page.
@@ -204,7 +225,7 @@ $r = http('POST', $base . '/feedback', ['firstname' => 'Lê', 'lastname' => 'Bá
 $report('flow: feedback invalid email keeps old values', check($r, 200, 'Email is not valid.') ?: (str_contains($r['body'], 'Bánh su kem') ? [] : ['old() lost']));
 
 // Admin categories: create -> edit -> delete; deleting a category with products keeps it and flashes an error.
-$jar = [];
+$jar = $adminJar;
 $r = http('POST', $base . '/admin/categories', ['name' => 'Test Cat'], $jar);
 $report('flow: POST /admin/categories', check($r, 302, '', '/admin/categories'));
 $r = http('GET', $base . '/admin/categories', [], $jar);
@@ -230,7 +251,7 @@ $r = http('GET', $base . '/admin/categories', [], $jar);
 $report('flow: delete refused, category 1 still listed', check($r, 200, 'This category still has products.') ?: (str_contains($r['body'], 'Choux') ? [] : ['Choux missing']));
 
 // Admin products: invalid -> create -> edit -> delete; a product in an order cannot be deleted.
-$jar = [];
+$jar = $adminJar;
 $r = http('POST', $base . '/admin/products', ['title' => '', 'price' => '1', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '1'], $jar);
 $report('flow: product without title rejected', check($r, 200, 'Title is required'));
 $r = http('POST', $base . '/admin/products', ['title' => 'Smoke Cake', 'price' => '-5', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '1'], $jar);
@@ -312,5 +333,19 @@ if (isset($fm[1])) {
     $r = http('POST', $base . '/admin/feedback/' . $fm[1] . '/delete', [], $jar);
     $report('flow: POST feedback delete', check($r, 302, '', '/admin/feedback'));
 }
+
+// Admin gate: guests go to /login, non-admins get 403 and nothing is deleted.
+$none = [];
+$r = http('GET', $base . '/admin', [], $none);
+$report('gate: logged out /admin redirects to login', check($r, 302, '', '/login'));
+$r = http('POST', $base . '/admin/products/1/delete', [], $none);
+$report('gate: logged out POST product delete redirects', check($r, 302, '', '/login'));
+$userJar = login_as($base, 'usertest');
+$r = http('GET', $base . '/admin', [], $userJar);
+$report('gate: non-admin GET /admin is 403', check($r, 403, 'Access denied'));
+$r = http('POST', $base . '/admin/products/1/delete', [], $userJar);
+$report('gate: non-admin POST product delete is 403', check($r, 403, 'Access denied'));
+$r = http('GET', $base . '/product/1', [], $none);
+$report('gate: product 1 still exists', check($r, 200, 'Add to cart'));
 
 exit($failures > 0 ? 1 : 0);

@@ -18,6 +18,7 @@ use App\Controllers\MenuController;
 use App\Controllers\OrderController;
 use App\Controllers\ProductController;
 use App\Controllers\StyleguideController;
+use App\Core\Auth;
 use App\Core\Router;
 
 /** @param Router $router */
@@ -42,7 +43,7 @@ return static function (Router $router): void {
     $router->get('/feedback', [FeedbackController::class, 'show']);
     $router->post('/feedback', [FeedbackController::class, 'submit']);
     $router->get('/orders/{id}', [OrderController::class, 'show']);
-    $router->group('/admin', [], static function (Router $r): void {
+    $router->group('/admin', [[Auth::class, 'requireAdmin']], static function (Router $r): void {
         $r->get('', [DashboardController::class, 'index']);
         $r->get('/chart-data', [DashboardController::class, 'chartData']);
         $r->get('/statistics', [StatisticsController::class, 'index']);
