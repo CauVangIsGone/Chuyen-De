@@ -15,7 +15,7 @@
         <?php if (trim((string) $product['description']) !== ''): ?>
         <p class="product-detail__desc"><?= nl2br(e(plain_text((string) $product['description']))) ?></p>
         <?php endif; ?>
-        <form method="post" action="<?= e(url('/cart/add')) ?><?= csrf_field() ?>" class="product-detail__form">
+        <form method="post" action="<?= e(url('/cart/add')) ?>" class="product-detail__form"><?= csrf_field() ?>
           <input type="hidden" name="id" value="<?= e((int) $product['id']) ?>">
           <button type="submit" class="btn">Add to cart</button>
         </form>

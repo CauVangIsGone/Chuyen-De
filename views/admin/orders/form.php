@@ -5,7 +5,7 @@
                 <h2 class="text-center">Update Order Form</h2>
             </div>
             <div class="panel-body">
-                <form method="post" action="<?= e(url('/admin/orders/' . (int) $order['id'])) ?><?= csrf_field() ?>">
+                <form method="post" action="<?= e(url('/admin/orders/' . (int) $order['id'])) ?>"><?= csrf_field() ?>
                     <div class="form-group">
                         <label for="fullname">Full Name:</label>
                         <input required type="text" class="form-control" id="fullname" name="fullname" maxlength="50" value="<?= e($order['fullname']) ?>">

@@ -126,13 +126,36 @@ function seed_password(string $name): string
 function csrf_token(string $base, array &$cookies): string
 {
     $r = http('GET', $base . '/feedback', [], $cookies);
-    if (!preg_match('/name="_token" value="([0-9a-f]{64})"/', $r['body'], $m)) {
-        fwrite(STDERR, "no CSRF token found on /feedback (status {$r['status']})\n");
+    if (!preg_match('/<form\b[^>]*method="post"[^>]*>\s*<input type="hidden" name="_token" value="([0-9a-f]{64})">/i', $r['body'], $m)) {
+        fwrite(STDERR, "no CSRF token directly inside a POST form on /feedback (status {$r['status']})\n");
         exit(2);
     }
     return $m[1];
 }
 
+/** Parses $html as a browser would; returns [forms with method=post, those whose first element child is the hidden _token input]. */
+function csrf_form_counts(string $html): array
+{
+    $dom = new DOMDocument();
+    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    $total = $ok = 0;
+    foreach ($dom->getElementsByTagName('form') as $form) {
+        if (strtolower($form->getAttribute('method')) !== 'post') {
+            continue;
+        }
+        $total++;
+        foreach ($form->childNodes as $child) {
+            if ($child instanceof DOMElement) {
+                if ($child->tagName === 'input' && $child->getAttribute('name') === '_token' && $child->getAttribute('type') === 'hidden'
+                    && preg_match('/^[0-9a-f]{64}$/', $child->getAttribute('value'))) {
+                    $ok++;
+                }
+                break;
+            }
+        }
+    }
+    return [$total, $ok];
+}
 /** POST with a fresh CSRF token for the session in $cookies. */
 function post(string $base, string $path, array $form, array &$cookies): array
 {
@@ -239,6 +262,22 @@ $report('flow: POST /logout', check($r, 302, '', '/'));
 $r = http('GET', $base . '/menu', [], $jar);
 $report('flow: after logout shows Login', check($r, 200, 'Login') ?: (str_contains($r['body'], 'Logout') ? ['still logged in'] : []));
 
+// Every POST form, as parsed by a real HTML parser, starts with the hidden token input.
+$formJar = $adminJar;
+$cartJar = [];
+post($base, '/cart/add', ['id' => 1, 'num' => 1], $cartJar);
+$userFormJar = login_as($base, 'usertest');
+foreach ([
+    ['/login', []], ['/signup', []], ['/feedback', []], ['/product/1', []], ['/cart', &$cartJar], ['/checkout', &$cartJar],
+    ['/account', &$userFormJar], ['/menu', &$userFormJar],
+    ['/admin', &$formJar], ['/admin/products/create', &$formJar], ['/admin/products/1/edit', &$formJar], ['/admin/products', &$formJar],
+    ['/admin/categories', &$formJar], ['/admin/categories/1/edit', &$formJar], ['/admin/orders', &$formJar], ['/admin/orders/1/edit', &$formJar],
+    ['/admin/users', &$formJar], ['/admin/users/1/edit', &$formJar], ['/admin/feedback', &$formJar],
+] as [$p, &$fj]) {
+    $r = http('GET', $base . $p, [], $fj);
+    [$total, $ok] = csrf_form_counts($r['body']);
+    $report("csrf: every POST form on $p has the token input first ($ok/$total)", $total === 0 || $total !== $ok ? ($total === 0 ? ['no POST form found'] : ["$ok of $total forms"]) : []);
+}
 // CSRF: a POST without a token, or with a token from before logout, gets the 419 page.
 $none = [];
 $r = http('POST', $base . '/cart/add', ['id' => 1, 'num' => 1], $none);

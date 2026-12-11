@@ -29,7 +29,7 @@
                                 <td><?= e($item['subject_name']) ?></td>
                                 <td><?= e($item['note']) ?></td>
                                 <td>
-                                    <form method="post" action="<?= e(url('/admin/feedback/' . (int) $item['id'] . '/delete')) ?><?= csrf_field() ?>" onsubmit="return confirm('Delete?')">
+                                    <form method="post" action="<?= e(url('/admin/feedback/' . (int) $item['id'] . '/delete')) ?>" onsubmit="return confirm('Delete?')"><?= csrf_field() ?>
                                         <button type="submit" class="btn btn-danger">Delete</button>
                                     </form>
                                 </td>

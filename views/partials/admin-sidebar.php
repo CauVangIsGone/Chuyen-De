@@ -43,7 +43,7 @@
                 </nav>
             </div>
 
-            <form method="post" action="<?= e(url('/logout')) ?><?= csrf_field() ?>">
+            <form method="post" action="<?= e(url('/logout')) ?>"><?= csrf_field() ?>
                 <button type="submit" class="nav-link btn btn-link text-start w-100 border-0">
                     <div class="sb-nav-link-icon"></div>
                     Logout

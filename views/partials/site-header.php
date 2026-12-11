@@ -30,7 +30,7 @@
             <a href="<?= e(url('/account')) ?>" class="navbar-link" data-nav-link><?= e($_SESSION['name']) ?></a>
           </li>
           <li class="nav-item">
-            <form method="post" action="<?= e(url('/logout')) ?><?= csrf_field() ?>" class="nav-form">
+            <form method="post" action="<?= e(url('/logout')) ?>" class="nav-form"><?= csrf_field() ?>
               <button type="submit" class="navbar-link nav-link-btn" data-nav-link>Logout</button>
             </form>
           </li>

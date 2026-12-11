@@ -3,7 +3,7 @@
   <div class="container">
     <div class="card card--wide card--overlap">
       <?php require __DIR__ . '/../partials/flashes.php'; ?>
-      <form method="post" action="<?= e(url('/checkout')) ?><?= csrf_field() ?>">
+      <form method="post" action="<?= e(url('/checkout')) ?>"><?= csrf_field() ?>
         <div class="checkout-grid">
           <div>
             <h3>Shipping details</h3>

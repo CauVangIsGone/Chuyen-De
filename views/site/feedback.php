@@ -3,7 +3,7 @@ ob_start();
 ?>
 <div class="card card--narrow">
   <?php require __DIR__ . '/../partials/flashes.php'; ?>
-  <form method="post" action="<?= e(url('/feedback')) ?><?= csrf_field() ?>">
+  <form method="post" action="<?= e(url('/feedback')) ?>"><?= csrf_field() ?>
     <div class="form-row">
       <div class="form-field"><label for="fb-first">First name</label><input id="fb-first" name="firstname" type="text" maxlength="30" value="<?= e(old('firstname')) ?>" required></div>
       <div class="form-field"><label for="fb-last">Last name</label><input id="fb-last" name="lastname" type="text" maxlength="30" value="<?= e(old('lastname')) ?>" required></div>
