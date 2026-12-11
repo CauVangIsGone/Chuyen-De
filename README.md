@@ -8,12 +8,16 @@ CauVang Bakery là dự án web đầu tay mà mình hoàn thiện trọn vẹn 
 - Không cần Composer hay framework.
 
 ## Cài đặt và chạy
-1. Tạo database `bakery` rồi nạp dữ liệu từ `db/bakery.sql` (qua phpMyAdmin hoặc `mysql`).
-2. Chạy web:
+1. Tạo file cấu hình rồi điền khóa thanh toán (file `.env` không được commit):
+   ```
+   Copy-Item .env.example .env
+   ```
+2. Tạo database `bakery` rồi nạp dữ liệu từ `db/bakery.sql` (qua phpMyAdmin hoặc `mysql`).
+3. Chạy web:
    ```
    D:/xampp/php/php.exe -S localhost:8000 -t public public/router.php
    ```
-3. Mở http://localhost:8000. Trang quản trị ở http://localhost:8000/admin.
+4. Mở http://localhost:8000. Trang quản trị ở http://localhost:8000/admin.
 
 Tên database đọc từ biến môi trường `BAKERY_DB` (mặc định `bakery`); test và smoke dùng `bakery_test`.
 
@@ -62,9 +66,9 @@ docs/          thiết kế và kế hoạch refactor
 Tài khoản `admin` có sẵn trong `db/bakery.sql` (xem file đó để biết thông tin đăng nhập). Hiện tại `/admin` **chưa có kiểm soát truy cập** – ai biết đường dẫn đều vào được (xem danh sách TODO bảo mật bên dưới).
 
 ## Thanh toán sandbox
-Khóa sandbox của VNPay và MoMo nằm trong `config/vnpay.php` và `config/momo.php` (không in ra log). URL trả về là `http://localhost:8000/checkout/result`.
+Khóa sandbox của VNPay và MoMo nằm trong file `.env` (không commit, không in ra log); `config/vnpay.php` và `config/momo.php` chỉ đọc từ đó. URL trả về là `http://localhost:8000/checkout/result`.
 
-Lưu ý: mã TMN sandbox cũ của VNPay hiện bị từ chối ("website chưa được phê duyệt"). Muốn thử VNPay cần đăng ký merchant sandbox mới tại https://sandbox.vnpayment.vn/devreg/ rồi cập nhật `config/vnpay.php`.
+Lưu ý: mã TMN sandbox cũ của VNPay hiện bị từ chối ("website chưa được phê duyệt"). Muốn thử VNPay cần đăng ký merchant sandbox mới tại https://sandbox.vnpayment.vn/devreg/ rồi cập nhật `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trong `.env`.
 
 ## Bảo mật: các việc còn TODO
 Phần bảo mật cố ý để lại cho đợt sau; cấu trúc hiện tại đã chừa chỗ gắn thêm.

@@ -68,6 +68,22 @@ final class CheckoutController
             }
         }
 
+        $root = dirname(__DIR__, 2);
+        $gateway = null;
+        if ($input['payment'] === 'vnpay') {
+            $gateway = require $root . '/config/vnpay.php';
+            $ready = payment_configured(['tmn_code' => $gateway['tmn_code'], 'hash_secret' => $gateway['hash_secret']]);
+        } elseif ($input['payment'] === 'momo') {
+            $gateway = require $root . '/config/momo.php';
+            $ready = payment_configured(['partner_code' => $gateway['partner_code'], 'access_key' => $gateway['access_key'], 'secret_key' => $gateway['secret_key']]);
+        } else {
+            $ready = true;
+        }
+        if (!$ready) {
+            flash('error', 'Online payment is not configured.');
+            redirect('/checkout');
+        }
+
         $lines = [];
         foreach ($data['lines'] as $l) {
             $lines[] = ['product_id' => (int) $l['product']['id'], 'num' => (int) $l['num'], 'price' => (int) $l['product']['discount']];
@@ -85,16 +101,15 @@ final class CheckoutController
         Cart::clear();
 
         $amount = $data['total'];
-        $root = dirname(__DIR__, 2);
 
         if ($input['payment'] === 'vnpay') {
-            $vnpay = new VnPay(require $root . '/config/vnpay.php');
+            $vnpay = new VnPay($gateway);
             $target = $vnpay->paymentUrl($id, $amount, (string) ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), new DateTimeImmutable());
             header('Location: ' . $target);
             exit;
         }
         if ($input['payment'] === 'momo') {
-            $payUrl = (new MoMo(require $root . '/config/momo.php'))->createPayment($id, $amount);
+            $payUrl = (new MoMo($gateway))->createPayment($id, $amount);
             if ($payUrl === null) {
                 redirect('/checkout/result?status=failed&order=' . $id);
             }

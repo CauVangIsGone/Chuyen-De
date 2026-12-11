@@ -22,6 +22,24 @@ function input(array $src, string $key, string $default = ''): string
     return is_string($v) ? $v : $default;
 }
 
+/** Reads a configuration value from the environment (.env or real env vars). */
+function env(string $key, string $default = ''): string
+{
+    $v = getenv($key);
+    return $v === false ? $default : $v;
+}
+
+/** True when a payment gateway's credential values are all non-empty. */
+function payment_configured(array $config): bool
+{
+    foreach ($config as $v) {
+        if (trim((string) $v) === '') {
+            return false;
+        }
+    }
+    return $config !== [];
+}
+
 function money(int $vnd): string
 {
     return number_format($vnd, 0, ',', '.') . 'đ';

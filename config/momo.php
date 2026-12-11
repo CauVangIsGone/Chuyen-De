@@ -1,12 +1,14 @@
 <?php
 declare(strict_types=1);
 
-// Sandbox credentials (kept in code by the owner's choice).
+// MoMo settings. Keys come from .env (see .env.example) — never commit real values here.
+$result = ($GLOBALS['config']['app_url'] ?? 'http://localhost:8000') . '/checkout/result';
+
 return [
-    'endpoint' => 'https://test-payment.momo.vn/v2/gateway/api/create',
-    'partner_code' => 'MOMOBKUN20180529',
-    'access_key' => 'klm05TvNBzhg7h7j',
-    'secret_key' => 'at67qH6mk8w5Y1nAyMoYKMWACiEi2bsa',
-    'redirect_url' => 'http://localhost:8000/checkout/result',
-    'ipn_url' => 'http://localhost:8000/checkout/result',
+    'endpoint' => env('MOMO_ENDPOINT', 'https://test-payment.momo.vn/v2/gateway/api/create'),
+    'partner_code' => env('MOMO_PARTNER_CODE'),
+    'access_key' => env('MOMO_ACCESS_KEY'),
+    'secret_key' => env('MOMO_SECRET_KEY'),
+    'redirect_url' => $result,
+    'ipn_url' => $result,
 ];

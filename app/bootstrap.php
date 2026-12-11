@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 
-$GLOBALS['config'] = require dirname(__DIR__) . '/config/config.php';
-
 spl_autoload_register(function (string $class): void {
     $prefix = 'App' . chr(92);
     if (strncmp($class, $prefix, strlen($prefix)) !== 0) {
@@ -15,6 +13,9 @@ spl_autoload_register(function (string $class): void {
 });
 
 require __DIR__ . '/helpers.php';
+
+\App\Core\Env::load(dirname(__DIR__) . '/.env');
+$GLOBALS['config'] = require dirname(__DIR__) . '/config/config.php';
 
 date_default_timezone_set('Asia/Ho_Chi_Minh');
 
