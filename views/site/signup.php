@@ -3,7 +3,7 @@ ob_start();
 ?>
 <div class="card card--narrow">
   <?php require __DIR__ . '/../partials/flashes.php'; ?>
-  <form method="post" action="<?= e(url('/signup')) ?>">
+  <form method="post" action="<?= e(url('/signup')) ?><?= csrf_field() ?>">
     <div class="form-field"><label for="su-name">Name</label><input id="su-name" name="name" type="text" maxlength="50" value="<?= e(old('name')) ?>" required></div>
     <div class="form-field"><label for="su-pw">Password</label><input id="su-pw" name="password" type="password" maxlength="32" required></div>
     <div class="form-field"><label for="su-email">Email</label><input id="su-email" name="email" type="email" maxlength="150" value="<?= e(old('email')) ?>" required></div>

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\View;
 use App\Repositories\UserRepository;
@@ -40,6 +41,7 @@ final class AuthController
             }
         }
         session_regenerate_id(true);
+        Csrf::rotate();
         $_SESSION['user_id'] = (int) $user['id'];
         $_SESSION['role_id'] = (int) $user['role_id'];
         $_SESSION['name'] = (string) $user['name'];
@@ -50,6 +52,7 @@ final class AuthController
     {
         unset($_SESSION['user_id'], $_SESSION['role_id'], $_SESSION['name']);
         session_regenerate_id(true);
+        Csrf::rotate();
         redirect('/');
     }
 

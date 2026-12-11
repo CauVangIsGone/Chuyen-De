@@ -121,3 +121,9 @@ function page_hero(string $script, string $title, string $titleAccent = '', stri
     };
     return $render();
 }
+
+/** Hidden CSRF input; put it inside every POST form. */
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_token" value="' . e(\App\Core\Csrf::token()) . '">';
+}

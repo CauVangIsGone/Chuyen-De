@@ -122,11 +122,34 @@ function seed_password(string $name): string
     exit(2);
 }
 
-/** @return array<string,string> cookie jar of a logged-in session */
+/** CSRF token of the session in $jar: read from /feedback, which always shows a form. Fetch it again after login/logout (it rotates). */
+function csrf_token(string $base, array &$cookies): string
+{
+    $r = http('GET', $base . '/feedback', [], $cookies);
+    if (!preg_match('/name="_token" value="([0-9a-f]{64})"/', $r['body'], $m)) {
+        fwrite(STDERR, "no CSRF token found on /feedback (status {$r['status']})\n");
+        exit(2);
+    }
+    return $m[1];
+}
+
+/** POST with a fresh CSRF token for the session in $cookies. */
+function post(string $base, string $path, array $form, array &$cookies): array
+{
+    $form['_token'] = csrf_token($base, $cookies);
+    return http('POST', $base . $path, $form, $cookies);
+}
+
+/** @return array<string,string> cookie jar of a logged-in session; exits if the login did not succeed */
 function login_as(string $base, string $name): array
 {
     $jar = [];
-    http('POST', $base . '/login', ['name' => $name, 'password' => seed_password($name)], $jar);
+    $r = post($base, '/login', ['name' => $name, 'password' => seed_password($name)], $jar);
+    $expect = $name === 'admin' ? '/admin' : '/';
+    if ($r['status'] !== 302 || !str_ends_with($r['location'], $expect) || !isset($jar['PHPSESSID'])) {
+        fwrite(STDERR, "login as '$name' failed (status {$r['status']}, location '{$r['location']}')\n");
+        exit(2);
+    }
     return $jar;
 }
 
@@ -154,7 +177,7 @@ $report('flow: array cart cookie on /', check($r, 200, 'CauVang Bakery'));
 
 // Flow with a cookie jar: add to cart -> COD checkout -> order page -> checkout again is an empty cart.
 $jar = [];
-$r = http('POST', $base . '/cart/add', ['id' => 1, 'num' => 2], $jar);
+$r = post($base, '/cart/add', ['id' => 1, 'num' => 2], $jar);
 $report('flow: POST /cart/add', check($r, 302, '', '/product/1'));
 $cartCookie = '';
 foreach ($r['headers'] as $h) {
@@ -163,7 +186,7 @@ foreach ($r['headers'] as $h) {
     }
 }
 $report('flow: cart cookie is HttpOnly + SameSite=Lax', $cartCookie !== '' && stripos($cartCookie, 'HttpOnly') !== false && stripos($cartCookie, 'SameSite=Lax') !== false ? [] : ["cart cookie: '$cartCookie'"]);
-$r = http('POST', $base . '/checkout', [
+$r = post($base, '/checkout', [
     'fullname' => 'Nguyễn Văn Á', 'email' => 'smoke@example.com', 'phone_number' => '0900000000',
     'address' => '1 Smoke St', 'note' => '', 'payment' => 'cod',
 ], $jar);
@@ -179,54 +202,61 @@ if (isset($m[1])) {
 }
 $r = http('GET', $base . '/checkout', [], $jar);
 $report('flow: GET /checkout after order', check($r, 302, '', '/cart'));
-$r = http('POST', $base . '/checkout', ['fullname' => 'x', 'email' => 'x@example.com', 'phone_number' => '1', 'address' => 'y', 'payment' => 'cod'], $jar);
+$r = post($base, '/checkout', ['fullname' => 'x', 'email' => 'x@example.com', 'phone_number' => '1', 'address' => 'y', 'payment' => 'cod'], $jar);
 $report('flow: POST /checkout with empty cart', check($r, 302, '', '/cart'));
 
 // Accounts: signup (random user) -> wrong password -> login -> header shows name -> checkout prefill -> logout.
 $user = 'smoke_' . bin2hex(random_bytes(4));
 $jar = [];
-$r = http('POST', $base . '/signup', ['name' => $user, 'password' => 'pw1', 'email' => 'bad', 'phone_number' => '1', 'address' => 'x'], $jar);
+$r = post($base, '/signup', ['name' => $user, 'password' => 'pw1', 'email' => 'bad', 'phone_number' => '1', 'address' => 'x'], $jar);
 $report('flow: signup with invalid email', check($r, 200, 'Email is not valid.'));
-$r = http('POST', $base . '/signup', ['name' => $user, 'password' => 'pw1', 'email' => $user . '@example.com', 'phone_number' => '0911111111', 'address' => '3 Smoke St'], $jar);
+$r = post($base, '/signup', ['name' => $user, 'password' => 'pw1', 'email' => $user . '@example.com', 'phone_number' => '0911111111', 'address' => '3 Smoke St'], $jar);
 $report('flow: POST /signup', check($r, 302, '', '/login'));
 $r = http('GET', $base . '/login', [], $jar);
 $report('flow: login shows account created', check($r, 200, 'Account created. Please sign in.'));
-$r = http('POST', $base . '/login', ['name' => $user, 'password' => 'wrong'], $jar);
+$r = post($base, '/login', ['name' => $user, 'password' => 'wrong'], $jar);
 $report('flow: wrong password', check($r, 200, 'Wrong username or password.'));
-$r = http('POST', $base . '/signup', ['name' => $user, 'password' => 'pw1', 'email' => $user . '@example.com', 'phone_number' => '1', 'address' => 'x'], $jar);
+$r = post($base, '/signup', ['name' => $user, 'password' => 'pw1', 'email' => $user . '@example.com', 'phone_number' => '1', 'address' => 'x'], $jar);
 $report('flow: duplicate signup', check($r, 200, 'already taken'));
-$r = http('POST', $base . '/login', ['name' => $user, 'password' => 'pw1'], $jar);
+$r = post($base, '/login', ['name' => $user, 'password' => 'pw1'], $jar);
 $report('flow: POST /login', check($r, 302, '', '/'));
 $r = http('GET', $base . '/menu', [], $jar);
 $report('flow: header shows user name + Logout', check($r, 200, $user) ?: (str_contains($r['body'], 'Logout') ? [] : ['no Logout']));
-http('POST', $base . '/cart/add', ['id' => 1, 'num' => 1], $jar);
+post($base, '/cart/add', ['id' => 1, 'num' => 1], $jar);
 $r = http('GET', $base . '/checkout', [], $jar);
 $report('flow: checkout prefilled', check($r, 200, $user . '@example.com'));
 $r = http('GET', $base . '/account', [], $jar);
 $report('flow: GET /account shows Your Orders', check($r, 200, 'Your Orders'));
-$r = http('POST', $base . '/account', ['name' => $user . '_x', 'password' => '', 'email' => $user . '@example.com', 'phone_number' => '0922222222', 'address' => '4 Smoke St'], $jar);
+$r = post($base, '/account', ['name' => $user . '_x', 'password' => '', 'email' => $user . '@example.com', 'phone_number' => '0922222222', 'address' => '4 Smoke St'], $jar);
 $report('flow: POST /account', check($r, 302, '', '/account'));
 $r = http('GET', $base . '/account', [], $jar);
 $report('flow: account updated + header name synced', check($r, 200, 'Your information has been updated.') ?: (str_contains($r['body'], $user . '_x') ? [] : ['name not synced']));
-$r = http('POST', $base . '/account', ['name' => $user . '_x', 'password' => '', 'email' => 'bad', 'phone_number' => '1', 'address' => 'x'], $jar);
+$r = post($base, '/account', ['name' => $user . '_x', 'password' => '', 'email' => 'bad', 'phone_number' => '1', 'address' => 'x'], $jar);
 $report('flow: account invalid email', check($r, 200, 'Email is not valid.'));
-$r = http('POST', $base . '/logout', [], $jar);
+$staleToken = csrf_token($base, $jar);
+$r = post($base, '/logout', [], $jar);
 $report('flow: POST /logout', check($r, 302, '', '/'));
 $r = http('GET', $base . '/menu', [], $jar);
 $report('flow: after logout shows Login', check($r, 200, 'Login') ?: (str_contains($r['body'], 'Logout') ? ['still logged in'] : []));
 
+// CSRF: a POST without a token, or with a token from before logout, gets the 419 page.
+$none = [];
+$r = http('POST', $base . '/cart/add', ['id' => 1, 'num' => 1], $none);
+$report('csrf: POST /cart/add without token is 419', check($r, 419, 'Page expired'));
+$r = http('POST', $base . '/cart/add', ['id' => 1, 'num' => 1, '_token' => $staleToken], $jar);
+$report('csrf: token from before logout is 419', check($r, 419, 'Page expired'));
 // Feedback: Vietnamese text round trip, then validation.
 $jar = [];
-$r = http('POST', $base . '/feedback', ['firstname' => 'Lê', 'lastname' => 'Bánh', 'email' => 'fb@example.com', 'phone_number' => '0900000003', 'subject_name' => 'Bánh su kem', 'note' => 'Bánh ngon quá!'], $jar);
+$r = post($base, '/feedback', ['firstname' => 'Lê', 'lastname' => 'Bánh', 'email' => 'fb@example.com', 'phone_number' => '0900000003', 'subject_name' => 'Bánh su kem', 'note' => 'Bánh ngon quá!'], $jar);
 $report('flow: POST /feedback', check($r, 302, '', '/feedback'));
 $r = http('GET', $base . '/feedback', [], $jar);
 $report('flow: feedback thank-you flash', check($r, 200, 'Thank you for your feedback!'));
-$r = http('POST', $base . '/feedback', ['firstname' => 'Lê', 'lastname' => 'Bánh', 'email' => 'bad', 'phone_number' => '1', 'subject_name' => 'Bánh su kem', 'note' => 'x'], $jar);
+$r = post($base, '/feedback', ['firstname' => 'Lê', 'lastname' => 'Bánh', 'email' => 'bad', 'phone_number' => '1', 'subject_name' => 'Bánh su kem', 'note' => 'x'], $jar);
 $report('flow: feedback invalid email keeps old values', check($r, 200, 'Email is not valid.') ?: (str_contains($r['body'], 'Bánh su kem') ? [] : ['old() lost']));
 
 // Admin categories: create -> edit -> delete; deleting a category with products keeps it and flashes an error.
 $jar = $adminJar;
-$r = http('POST', $base . '/admin/categories', ['name' => 'Test Cat'], $jar);
+$r = post($base, '/admin/categories', ['name' => 'Test Cat'], $jar);
 $report('flow: POST /admin/categories', check($r, 302, '', '/admin/categories'));
 $r = http('GET', $base . '/admin/categories', [], $jar);
 $errors = check($r, 200, 'Test Cat');
@@ -236,29 +266,29 @@ $report('flow: category created and listed', $errors ?: ($catId > 0 ? [] : ['no 
 if ($catId > 0) {
     $r = http('GET', $base . "/admin/categories/$catId/edit", [], $jar);
     $report('flow: GET category edit form', check($r, 200, 'Test Cat'));
-    $r = http('POST', $base . "/admin/categories/$catId", ['name' => 'Test Cat 2'], $jar);
+    $r = post($base, "/admin/categories/$catId", ['name' => 'Test Cat 2'], $jar);
     $report('flow: POST category update', check($r, 302, '', '/admin/categories'));
     $r = http('GET', $base . '/admin/categories', [], $jar);
     $report('flow: category renamed', check($r, 200, 'Test Cat 2'));
-    $r = http('POST', $base . "/admin/categories/$catId/delete", [], $jar);
+    $r = post($base, "/admin/categories/$catId/delete", [], $jar);
     $report('flow: POST category delete', check($r, 302, '', '/admin/categories'));
     $r = http('GET', $base . '/admin/categories', [], $jar);
     $report('flow: category gone', str_contains($r['body'], 'Test Cat 2') ? ['still listed'] : check($r, 200, 'Category deleted.'));
 }
-$r = http('POST', $base . '/admin/categories/1/delete', [], $jar);
+$r = post($base, '/admin/categories/1/delete', [], $jar);
 $report('flow: POST delete category with products', check($r, 302, '', '/admin/categories'));
 $r = http('GET', $base . '/admin/categories', [], $jar);
 $report('flow: delete refused, category 1 still listed', check($r, 200, 'This category still has products.') ?: (str_contains($r['body'], 'Choux') ? [] : ['Choux missing']));
 
 // Admin products: invalid -> create -> edit -> delete; a product in an order cannot be deleted.
 $jar = $adminJar;
-$r = http('POST', $base . '/admin/products', ['title' => '', 'price' => '1', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '1'], $jar);
+$r = post($base, '/admin/products', ['title' => '', 'price' => '1', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '1'], $jar);
 $report('flow: product without title rejected', check($r, 200, 'Title is required'));
-$r = http('POST', $base . '/admin/products', ['title' => 'Smoke Cake', 'price' => '-5', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '1'], $jar);
+$r = post($base, '/admin/products', ['title' => 'Smoke Cake', 'price' => '-5', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '1'], $jar);
 $report('flow: negative price rejected', check($r, 200, 'Price must be'));
-$r = http('POST', $base . '/admin/products', ['title' => 'Smoke Cake', 'price' => '10', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '999'], $jar);
+$r = post($base, '/admin/products', ['title' => 'Smoke Cake', 'price' => '10', 'discount' => '0', 'thumbnail' => '', 'description' => '', 'category_id' => '999'], $jar);
 $report('flow: unknown category rejected', check($r, 200, 'Please choose a category.'));
-$r = http('POST', $base . '/admin/products', ['title' => 'Smoke Cake', 'price' => '10000', 'discount' => '0', 'thumbnail' => 'x.jpg', 'description' => '<p>Bánh</p>', 'category_id' => '1'], $jar);
+$r = post($base, '/admin/products', ['title' => 'Smoke Cake', 'price' => '10000', 'discount' => '0', 'thumbnail' => 'x.jpg', 'description' => '<p>Bánh</p>', 'category_id' => '1'], $jar);
 $report('flow: POST /admin/products', check($r, 302, '', '/admin/products'));
 $r = http('GET', $base . '/admin/products', [], $jar);
 preg_match_all('#/admin/products/(\d+)/edit#', $r['body'], $ids);
@@ -267,36 +297,36 @@ $report('flow: product created and listed', check($r, 200, 'Smoke Cake') ?: ($pr
 if ($prodId > 0) {
     $r = http('GET', $base . "/admin/products/$prodId/edit", [], $jar);
     $report('flow: GET product edit form', check($r, 200, 'Smoke Cake'));
-    $r = http('POST', $base . "/admin/products/$prodId", ['title' => 'Smoke Cake 2', 'price' => '12000', 'discount' => '0', 'thumbnail' => 'x.jpg', 'description' => '', 'category_id' => '2'], $jar);
+    $r = post($base, "/admin/products/$prodId", ['title' => 'Smoke Cake 2', 'price' => '12000', 'discount' => '0', 'thumbnail' => 'x.jpg', 'description' => '', 'category_id' => '2'], $jar);
     $report('flow: POST product update', check($r, 302, '', '/admin/products'));
     $r = http('GET', $base . '/admin/products', [], $jar);
     $report('flow: product renamed', check($r, 200, 'Smoke Cake 2'));
-    $r = http('POST', $base . "/admin/products/$prodId/delete", [], $jar);
+    $r = post($base, "/admin/products/$prodId/delete", [], $jar);
     $report('flow: POST product delete', check($r, 302, '', '/admin/products'));
     $r = http('GET', $base . '/admin/products', [], $jar);
     $report('flow: product gone', str_contains($r['body'], 'Smoke Cake') ? ['still listed'] : check($r, 200, 'Product deleted.'));
 }
-$r = http('POST', $base . '/admin/products/1/delete', [], $jar);
+$r = post($base, '/admin/products/1/delete', [], $jar);
 $r = http('GET', $base . '/admin/products', [], $jar);
 $report('flow: product in an order cannot be deleted', check($r, 200, 'This product is in existing orders.'));
 
 // Admin orders: new COD order -> edit status -> listed -> delete (lines removed too).
 $shop = [];
-http('POST', $base . '/cart/add', ['id' => 1, 'num' => 1], $shop);
-$r = http('POST', $base . '/checkout', ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'note' => '', 'payment' => 'cod'], $shop);
+post($base, '/cart/add', ['id' => 1, 'num' => 1], $shop);
+$r = post($base, '/checkout', ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'note' => '', 'payment' => 'cod'], $shop);
 preg_match('#/orders/(\d+)$#', $r['location'], $m);
 $orderId = (int) ($m[1] ?? 0);
 $report('flow: order for admin test', $orderId > 0 ? [] : ['no order']);
 if ($orderId > 0) {
     $r = http('GET', $base . "/admin/orders/$orderId/edit", [], $jar);
     $report('flow: GET order edit shows lines', check($r, 200, 'Choux Basic'));
-    $r = http('POST', $base . "/admin/orders/$orderId", ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'status' => 'Bogus'], $jar);
+    $r = post($base, "/admin/orders/$orderId", ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'status' => 'Bogus'], $jar);
     $report('flow: invalid order status rejected', check($r, 200, 'Please choose a status.'));
-    $r = http('POST', $base . "/admin/orders/$orderId", ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'status' => 'Shipping'], $jar);
+    $r = post($base, "/admin/orders/$orderId", ['fullname' => 'Smoke Admin', 'email' => 'sa@example.com', 'phone_number' => '0900000009', 'address' => '9 Smoke St', 'status' => 'Shipping'], $jar);
     $report('flow: POST order update', check($r, 302, '', '/admin/orders'));
     $r = http('GET', $base . '/admin/orders', [], $jar);
     $report('flow: order listed with new status', preg_match('#Smoke Admin</td>.*?Shipping</td>#s', $r['body']) ? [] : ['status not shown']);
-    $r = http('POST', $base . "/admin/orders/$orderId/delete", [], $jar);
+    $r = post($base, "/admin/orders/$orderId/delete", [], $jar);
     $report('flow: POST order delete', check($r, 302, '', '/admin/orders'));
     $r = http('GET', $base . "/admin/orders/$orderId/edit", [], $jar);
     $report('flow: deleted order is 404', check($r, 404, 'Page not found'));
@@ -304,33 +334,33 @@ if ($orderId > 0) {
 
 // Admin users: edit + duplicate name; delete a user with orders is refused; delete a user without orders.
 $name = 'smokeadm_' . bin2hex(random_bytes(3));
-http('POST', $base . '/signup', ['name' => $name, 'password' => 'pw1', 'email' => $name . '@example.com', 'phone_number' => '1', 'address' => 'x'], $jar);
+post($base, '/signup', ['name' => $name, 'password' => 'pw1', 'email' => $name . '@example.com', 'phone_number' => '1', 'address' => 'x'], $jar);
 $r = http('GET', $base . '/admin/users', [], $jar);
 $report('flow: new user listed', check($r, 200, $name));
 preg_match_all('#<td>(\d+)</td>\s*<td>' . preg_quote($name, '#') . '</td>#', $r['body'], $um);
 $userId = (int) ($um[1][0] ?? 0);
 if ($userId > 0) {
-    $r = http('POST', $base . "/admin/users/$userId", ['name' => 'Duong Danh Hai', 'email' => 'a@example.com', 'phone_number' => '1', 'address' => 'x', 'role_id' => '2'], $jar);
+    $r = post($base, "/admin/users/$userId", ['name' => 'Duong Danh Hai', 'email' => 'a@example.com', 'phone_number' => '1', 'address' => 'x', 'role_id' => '2'], $jar);
     $report('flow: duplicate user name rejected', check($r, 200, 'already taken'));
-    $r = http('POST', $base . "/admin/users/$userId", ['name' => $name, 'email' => 'new@example.com', 'phone_number' => '2', 'address' => 'y', 'role_id' => '2'], $jar);
+    $r = post($base, "/admin/users/$userId", ['name' => $name, 'email' => 'new@example.com', 'phone_number' => '2', 'address' => 'y', 'role_id' => '2'], $jar);
     $report('flow: POST user update', check($r, 302, '', '/admin/users'));
     $r = http('GET', $base . '/admin/users', [], $jar);
     $report('flow: user updated', check($r, 200, 'new@example.com'));
-    $r = http('POST', $base . "/admin/users/$userId/delete", [], $jar);
+    $r = post($base, "/admin/users/$userId/delete", [], $jar);
     $r = http('GET', $base . '/admin/users', [], $jar);
     $report('flow: user deleted', str_contains($r['body'], $name) ? ['still listed'] : check($r, 200, 'User deleted.'));
 }
-$r = http('POST', $base . '/admin/users/2/delete', [], $jar);
+$r = post($base, '/admin/users/2/delete', [], $jar);
 $r = http('GET', $base . '/admin/users', [], $jar);
 $report('flow: user with orders cannot be deleted', check($r, 200, 'This user has orders and cannot be deleted.'));
 
 // Admin feedback: delete.
-$r = http('POST', $base . '/feedback', ['firstname' => 'Smoke', 'lastname' => 'Fb', 'email' => 'fb@example.com', 'phone_number' => '1', 'subject_name' => 'smokesubj', 'note' => 'x'], $jar);
+$r = post($base, '/feedback', ['firstname' => 'Smoke', 'lastname' => 'Fb', 'email' => 'fb@example.com', 'phone_number' => '1', 'subject_name' => 'smokesubj', 'note' => 'x'], $jar);
 $r = http('GET', $base . '/admin/feedback', [], $jar);
 $report('flow: feedback listed', check($r, 200, 'smokesubj'));
 preg_match('#/admin/feedback/(\d+)/delete#', $r['body'], $fm);
 if (isset($fm[1])) {
-    $r = http('POST', $base . '/admin/feedback/' . $fm[1] . '/delete', [], $jar);
+    $r = post($base, '/admin/feedback/' . $fm[1] . '/delete', [], $jar);
     $report('flow: POST feedback delete', check($r, 302, '', '/admin/feedback'));
 }
 
@@ -338,12 +368,12 @@ if (isset($fm[1])) {
 $none = [];
 $r = http('GET', $base . '/admin', [], $none);
 $report('gate: logged out /admin redirects to login', check($r, 302, '', '/login'));
-$r = http('POST', $base . '/admin/products/1/delete', [], $none);
+$r = post($base, '/admin/products/1/delete', [], $none);
 $report('gate: logged out POST product delete redirects', check($r, 302, '', '/login'));
 $userJar = login_as($base, 'usertest');
 $r = http('GET', $base . '/admin', [], $userJar);
 $report('gate: non-admin GET /admin is 403', check($r, 403, 'Access denied'));
-$r = http('POST', $base . '/admin/products/1/delete', [], $userJar);
+$r = post($base, '/admin/products/1/delete', [], $userJar);
 $report('gate: non-admin POST product delete is 403', check($r, 403, 'Access denied'));
 $r = http('GET', $base . '/product/1', [], $none);
 $report('gate: product 1 still exists', check($r, 200, 'Add to cart'));

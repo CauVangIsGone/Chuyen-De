@@ -6,7 +6,7 @@
                 <h2 class="text-center" style="margin-top: 30px">Add And Update Products</h2>
             </div>
             <div class="panel-body">
-                <form method="post" action="<?= e(url($action)) ?>">
+                <form method="post" action="<?= e(url($action)) ?><?= csrf_field() ?>">
                     <div class="form-group">
                         <label for="title">Product Name:</label>
                         <input required type="text" class="form-control" id="title" name="title" maxlength="250" value="<?= e($product['title']) ?>">

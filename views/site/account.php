@@ -4,7 +4,7 @@
     <div class="card card--wide card--overlap">
       <?php require __DIR__ . '/../partials/flashes.php'; ?>
       <h3>Update Info</h3>
-      <form method="post" action="<?= e(url('/account')) ?>">
+      <form method="post" action="<?= e(url('/account')) ?><?= csrf_field() ?>">
         <div class="form-field"><label for="ac-name">Name</label><input id="ac-name" name="name" type="text" maxlength="50" value="<?= e(old('name', (string) $user['name'])) ?>" required></div>
         <div class="form-field"><label for="ac-pw">Password</label><input id="ac-pw" name="password" type="password" maxlength="32" placeholder="Leave blank to keep current password"></div>
         <div class="form-row">

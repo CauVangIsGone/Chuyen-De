@@ -37,7 +37,7 @@
                                     <a href="<?= e(url('/admin/orders/' . (int) $item['id'] . '/edit')) ?>"><button class="btn btn-warning">Update</button></a>
                                 </td>
                                 <td>
-                                    <form method="post" action="<?= e(url('/admin/orders/' . (int) $item['id'] . '/delete')) ?>" onsubmit="return confirm('Delete?')">
+                                    <form method="post" action="<?= e(url('/admin/orders/' . (int) $item['id'] . '/delete')) ?><?= csrf_field() ?>" onsubmit="return confirm('Delete?')">
                                         <button type="submit" class="btn btn-danger">Delete</button>
                                     </form>
                                 </td>

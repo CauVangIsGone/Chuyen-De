@@ -5,7 +5,7 @@
                 <h2 class="text-center" style="margin-top: 30px">Update User Info</h2>
             </div>
             <div class="panel-body">
-                <form method="post" action="<?= e(url('/admin/users/' . (int) $user['id'])) ?>">
+                <form method="post" action="<?= e(url('/admin/users/' . (int) $user['id'])) ?><?= csrf_field() ?>">
                     <div class="form-group">
                         <label for="name">User Name:</label>
                         <input required type="text" class="form-control" id="name" name="name" maxlength="50" value="<?= e($user['name']) ?>">

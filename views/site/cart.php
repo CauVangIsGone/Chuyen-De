@@ -19,7 +19,7 @@
               <td class="num"><?= e(money((int) $p['discount'])) ?></td>
               <td class="num"><?= e(money((int) $line['total'])) ?></td>
               <td>
-                <form method="post" action="<?= e(url('/cart/remove')) ?>">
+                <form method="post" action="<?= e(url('/cart/remove')) ?><?= csrf_field() ?>">
                   <input type="hidden" name="id" value="<?= e((int) $p['id']) ?>">
                   <button class="btn-link-danger" type="submit">Remove</button>
                 </form>

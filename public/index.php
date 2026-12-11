@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/bootstrap.php';
 
+use App\Core\Csrf;
 use App\Core\HttpException;
 use App\Core\Router;
 use App\Core\View;
@@ -17,6 +18,9 @@ $errorPages = [
 ];
 
 try {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !Csrf::check(input($_POST, '_token'))) {
+        throw new HttpException(419);
+    }
     $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
 } catch (HttpException $e) {
     if (isset($errorPages[$e->status])) {

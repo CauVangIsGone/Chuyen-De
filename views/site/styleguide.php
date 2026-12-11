@@ -3,7 +3,7 @@ ob_start();
 ?>
 <div class="card card--narrow">
   <?php flash('success', 'Saved successfully.'); flash('error', 'Something went wrong.'); require __DIR__ . '/../partials/flashes.php'; ?>
-  <form method="post" action="#">
+  <form method="post" action="#"><?= csrf_field() ?>
     <div class="form-row">
       <div class="form-field"><label for="sg-first">First name</label><input id="sg-first" type="text"></div>
       <div class="form-field"><label for="sg-last">Last name</label><input id="sg-last" type="text"></div>
