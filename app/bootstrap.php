@@ -26,6 +26,18 @@ if (PHP_SAPI === 'cli') {
     if (session_status() !== PHP_SESSION_ACTIVE) {
         $_SESSION = [];
     }
-} elseif (session_status() === PHP_SESSION_NONE) {
-    session_start();
+} else {
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    if (session_status() === PHP_SESSION_NONE) {
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'httponly' => true,
+            'samesite' => 'Lax',
+            'secure' => is_https(),
+        ]);
+        session_start();
+    }
 }

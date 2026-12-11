@@ -47,7 +47,7 @@ $rows = [
 
 /**
  * One request, no redirect following. $cookies is a name=>value jar updated from Set-Cookie.
- * @return array{status:int, body:string, location:string}
+ * @return array{status:int, body:string, location:string, headers:list<string>}
  */
 function http(string $method, string $url, array $form = [], array &$cookies = []): array
 {
@@ -74,7 +74,7 @@ function http(string $method, string $url, array $form = [], array &$cookies = [
             $cookies[$m[1]] = $m[2];
         }
     }
-    return ['status' => $status, 'body' => $body === false ? '' : $body, 'location' => $location];
+    return ['status' => $status, 'body' => $body === false ? '' : $body, 'location' => $location, 'headers' => array_values($http_response_header ?? [])];
 }
 
 /** @return list<string> */
@@ -118,6 +118,14 @@ foreach ($rows as $row) {
     $report($path . " ($status)", check(http('GET', $base . $path, [], $none), $status, $text, $location));
 }
 
+// Security headers on every page.
+$none = [];
+$r = http('GET', $base . '/', [], $none);
+$hdrs = implode("\n", $r['headers']);
+foreach (['X-Frame-Options: SAMEORIGIN', 'X-Content-Type-Options: nosniff', 'Referrer-Policy: strict-origin-when-cross-origin'] as $want) {
+    $report("headers: / sends $want", stripos($hdrs, $want) !== false ? [] : ['header missing']);
+}
+
 // A tampered array cookie (cart[a]=1) must not break any page.
 $jar = ['cart[a]' => '1'];
 $r = http('GET', $base . '/', [], $jar);
@@ -127,6 +135,13 @@ $report('flow: array cart cookie on /', check($r, 200, 'CauVang Bakery'));
 $jar = [];
 $r = http('POST', $base . '/cart/add', ['id' => 1, 'num' => 2], $jar);
 $report('flow: POST /cart/add', check($r, 302, '', '/product/1'));
+$cartCookie = '';
+foreach ($r['headers'] as $h) {
+    if (stripos($h, 'Set-Cookie: cart=') === 0) {
+        $cartCookie = $h;
+    }
+}
+$report('flow: cart cookie is HttpOnly + SameSite=Lax', $cartCookie !== '' && stripos($cartCookie, 'HttpOnly') !== false && stripos($cartCookie, 'SameSite=Lax') !== false ? [] : ["cart cookie: '$cartCookie'"]);
 $r = http('POST', $base . '/checkout', [
     'fullname' => 'Nguyễn Văn Á', 'email' => 'smoke@example.com', 'phone_number' => '0900000000',
     'address' => '1 Smoke St', 'note' => '', 'payment' => 'cod',

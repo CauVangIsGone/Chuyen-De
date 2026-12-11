@@ -90,16 +90,22 @@ final class Cart
         return ['lines' => $lines, 'total' => $total];
     }
 
+    /** @return array{expires:int, path:string, httponly:bool, samesite:string, secure:bool} */
+    private static function cookieOptions(int $expires): array
+    {
+        return ['expires' => $expires, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => is_https()];
+    }
+
     public static function save(self $cart): void
     {
         $json = $cart->toCookie();
-        setcookie(self::COOKIE, $json, time() + self::LIFETIME, '/');
+        setcookie(self::COOKIE, $json, self::cookieOptions(time() + self::LIFETIME));
         $_COOKIE[self::COOKIE] = $json;
     }
 
     public static function clear(): void
     {
-        setcookie(self::COOKIE, '', time() - 3600, '/');
+        setcookie(self::COOKIE, '', self::cookieOptions(time() - 3600));
         unset($_COOKIE[self::COOKIE]);
     }
 }

@@ -40,6 +40,12 @@ function payment_configured(array $config): bool
     return $config !== [];
 }
 
+function is_https(): bool
+{
+    $https = $_SERVER['HTTPS'] ?? '';
+    return $https !== '' && strtolower((string) $https) !== 'off';
+}
+
 function money(int $vnd): string
 {
     return number_format($vnd, 0, ',', '.') . 'đ';
